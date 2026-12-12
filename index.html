@@ -2544,6 +2544,8 @@ function updateRow(row){
   if(old) old.replaceWith(slideFigure(s, i));
   var lines = row.querySelector(".row-lines");
   if(lines) lines.textContent = rowLinesText(s);
+  var splitBtn = row.querySelector('[data-act="split"]');
+  if(splitBtn) splitBtn.hidden = !canSplitSlide(s);      // 가사를 고쳐 줄이 늘거나 줄면 바로 반영
   row.classList.toggle("is-blank", s.kind === "blank");
   requestAnimationFrame(fitPreviews);
 }

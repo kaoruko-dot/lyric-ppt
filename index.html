@@ -221,7 +221,12 @@ kbd{font-family:inherit;font-size:11px;font-weight:700;background:#fff;border:1p
 .fmt-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
 .fmt-row .btn{background:#F5F6FB;border-color:var(--line-2);color:var(--ink-2)}
 .fmt-row .btn:hover{background:var(--brand-soft);color:var(--brand);border-color:#E0DBFF}
-@media(max-width:480px){ .fmt-row{display:grid;grid-template-columns:1fr 1fr} .fmt-row .btn{width:100%} }
+.fmt-row .btn.tag-chip{background:#fff;border-color:#E0DBFF;color:var(--ink-2)}
+.fmt-row .btn.tag-chip:hover{background:var(--brand-soft);color:var(--brand)}
+.fmt-row .btn.tag-chip.chorus{background:var(--brand-soft);color:var(--brand);border-color:#DED7FF;font-weight:800}
+.fmt-row .btn.tag-chip.chorus:hover{background:#E6E0FF}
+.fmt-row .tag-label{align-self:center;font-size:11.5px;font-weight:800;color:var(--brand);letter-spacing:-.01em;padding-right:2px}
+@media(max-width:480px){ .fmt-row{display:grid;grid-template-columns:1fr 1fr} .fmt-row .btn{width:100%} .fmt-row .tag-label{grid-column:1/-1} }
 @media(max-width:600px){
   .input,.select,.textarea{font-size:16px}
   .input-wrap .input{font-size:16px}
@@ -245,8 +250,19 @@ kbd{font-family:inherit;font-size:11px;font-weight:700;background:#fff;border:1p
   margin:0;white-space:pre-line;word-break:break-word;overflow-wrap:anywhere;
   font-size:var(--fs,15px);line-height:1.2;letter-spacing:-.01em;
 }
-.slide-num{position:absolute;left:6px;top:6px;font-size:9.5px;font-weight:800;color:#fff;background:rgba(0,0,0,.42);padding:1px 6px;border-radius:5px;backdrop-filter:blur(4px)}
+.slide-num{position:absolute;right:6px;bottom:6px;font-size:9.5px;font-weight:800;color:#fff;background:rgba(0,0,0,.42);padding:1px 6px;border-radius:5px;backdrop-filter:blur(4px);pointer-events:none}
 .slide-kind{position:absolute;right:6px;top:6px;font-size:9px;font-weight:800;letter-spacing:.02em;padding:1px 6px;border-radius:5px;background:rgba(255,255,255,.18);color:#fff;backdrop-filter:blur(4px)}
+.slide-sec{
+  position:absolute;left:5.5%;top:5.5%;display:inline-flex;align-items:center;
+  font-size:9.5px;font-weight:800;letter-spacing:.01em;line-height:1.35;
+  padding:.3em .75em;border-radius:999px;border:1px solid transparent;
+  max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.slide-sec.chorus{font-weight:850;letter-spacing:.03em}
+.slide-bar{position:absolute;left:0;right:0;top:0;height:4.2%;pointer-events:none}
+.slide-tint{position:absolute;inset:0;pointer-events:none}
+.slide.is-chorus .slide-inner{padding-top:11%}
+.slide[data-ratio="4:3"].is-chorus .slide-inner{padding-top:9%}
 .slide.empty .slide-inner{display:grid;place-items:center;color:rgba(255,255,255,.5);font-size:11px}
 .slides-empty{
   border:1.5px dashed #DDDEEC;border-radius:14px;padding:34px 18px;text-align:center;
@@ -494,9 +510,16 @@ footer .tiny{font-size:11.5px;margin-top:2px}
             <div class="field">
               <div class="label-row">
                 <label for="lyrics">가사</label>
-                <span class="mini-hint">빈 줄 = 슬라이드 구분</span>
+                <span class="mini-hint">빈 줄 = 슬라이드 · [1절]·[후렴] = 파트</span>
               </div>
-              <textarea class="textarea" id="lyrics" spellcheck="false" placeholder="여기에 가사를 넣거나, 위에서 AI로 추출하세요.&#10;&#10;빈 줄을 넣으면 그 자리에서 슬라이드가 나뉘어요."></textarea>
+              <textarea class="textarea" id="lyrics" spellcheck="false" placeholder="여기에 가사를 넣거나, 위에서 AI로 추출하세요.&#10;&#10;빈 줄을 넣으면 그 자리에서 슬라이드가 나뉘어요.&#10;[1절] · [후렴] 같은 파트 표시를 넣으면 앞부분과 후렴구를 나눠서 만들어요."></textarea>
+              <div class="fmt-row tag-row" id="tagRow">
+                <span class="tag-label">파트 넣기</span>
+                <button class="btn tiny tag-chip" data-sec="1절" type="button">+ 1절</button>
+                <button class="btn tiny tag-chip" data-sec="2절" type="button">+ 2절</button>
+                <button class="btn tiny tag-chip chorus" data-sec="후렴" type="button">+ 후렴</button>
+                <button class="btn tiny tag-chip" data-sec="브릿지" type="button">+ 브릿지</button>
+              </div>
               <div class="fmt-row">
                 <button class="btn tiny" data-group="2" type="button">2줄씩 나누기</button>
                 <button class="btn tiny" data-group="3" type="button">3줄씩 나누기</button>
@@ -621,6 +644,16 @@ footer .tiny{font-size:11.5px;margin-top:2px}
             <input type="checkbox" id="blankSw" checked>
             <span class="track" aria-hidden="true"></span>
           </label>
+          <label class="switch">
+            <span class="sw-text"><b>슬라이드에 파트(1절·후렴) 표시</b><small>왼쪽 위에 작은 파트 배지</small></span>
+            <input type="checkbox" id="sectionBadgeSw" checked>
+            <span class="track" aria-hidden="true"></span>
+          </label>
+          <label class="switch">
+            <span class="sw-text"><b>후렴구 강조 디자인</b><small>후렴 슬라이드에 색 띠와 은은한 배경</small></span>
+            <input type="checkbox" id="chorusSw" checked>
+            <span class="track" aria-hidden="true"></span>
+          </label>
         </div>
 
         <div class="download">
@@ -703,7 +736,8 @@ if(/^gemini-(1|2)[.\-]/.test(model)){ model = DEFAULT_MODEL; modelIsCustom = fal
 var DEFAULTS = {
   ratio: "16:9", theme: "midnight", bg: "#0E0F13", fg: "#FFFFFF",
   fontSize: 44, align: "center", bold: false, shadow: true,
-  font: "맑은 고딕", showTitle: true, blankEnd: true, dim: 35
+  font: "맑은 고딕", showTitle: true, blankEnd: true, dim: 35,
+  showSections: true, chorusEmphasis: true
 };
 var settings = Object.assign({}, DEFAULTS);
 (function loadSettings(){
@@ -1231,20 +1265,28 @@ var EXTRACT_PROMPT = [
   "- 조표·박자표(4/4, 3/4, 6/8), 조성(Eb, C major), 템포·셈여림·주법 표시(Allegro, Andante, mf, p, cresc., rit., a tempo, legato, D.C., D.S., Fine, Segno, Coda)",
   "- 마디 번호, 연습 번호, 리허설 마크, 페이지 번호, 머리글·꼬리글",
   "- 작곡·작사·편곡자 이름, 저작권·출판사 문구, 악기 이름, 파트 표기(Lead, 1st, 2nd, Soprano, Alto, Tenor, Bass)",
-  "- 섹션 표시(Intro, Verse, Chorus, Bridge, 1절, 2절, 후렴 등)",
+  "- (파트/섹션 표시는 버리지 않고 아래 [파트 구분] 규칙대로 섹션 표시줄로 남긴다)",
+  "",
+  "[파트 구분 — 앞부분(절)과 후렴구]",
+  "1. 곡의 구조를 찾아 섹션마다 첫 가사 앞에 섹션 표시줄을 한 줄로 넣는다. 형식은 대괄호로 감싼 짧은 표기다: [1절], [2절], [3절], [후렴], [브릿지], [간주], [엔딩]",
+  "2. 표기 대응: Verse/1절 → [1절], 2절 → [2절], Chorus/Refrain/후렴구/코러스 → [후렴], Bridge → [브릿지], Interlude/간주 → [간주], Intro → [인트로], Outro/Ending/Coda → [엔딩].",
+  "3. 악보에 절 번호나 파트 이름이 전혀 안 보이면, 가사가 바뀌는 덩어리를 [1절], [2절]로 나누고 되풀이되는 같은 가사 묶음은 [후렴]으로 표시한다. 확실하지 않으면 나누지 말고 [1절] 하나로 둔다.",
+  "4. 절과 후렴의 가사를 절대 한 섹션으로 합치지 않는다. 가사가 바뀌는 지점(절→후렴, 후렴→절)에는 반드시 새 섹션 표시줄을 쓴다.",
+  "5. 섹션 표시줄은 가사가 아니므로 가사 줄과 섞지 않고, 그 섹션의 첫 가사 바로 앞 줄에 둔다.",
+  "6. 같은 후렴이 1절 뒤와 2절 뒤에 따로 인쇄돼 있거나 반복 표시(D.C., D.S., '후렴' 표시)로 다시 부르는 곳이 있으면, 부르는 순서대로 그 자리에 [후렴]과 가사를 다시 적는다.",
   "",
   "[지킬 것]",
   "1. 가사는 악보에 인쇄된 줄 단위로, 노래하는 순서대로 한 줄씩 나눈다. 여러 줄을 마음대로 합치거나 한 줄을 임의로 쪼개지 않는다.",
   "2. 음절이 띄어 쓰였거나 하이픈으로 끊겨 있으면 자연스럽게 붙인다. 예: '하 늘 의' → '하늘의', '하-늘-의' → '하늘의'. 단 실제 단어 사이의 띄어쓰기는 살린다.",
   "3. 표기된 언어와 철자를 그대로 옮긴다. 번역·의역·맞춤법 교정·대소문자 변경 금지.",
-  "4. 반복 기호(D.C., D.S., To Coda)로 되돌아가 다시 부르는 부분은 이미 적은 가사를 또 쓰지 않는다. 같은 가사가 여러 번 인쇄돼 있어도 한 번만 남긴다.",
+  "4. 같은 가사가 같은 자리에서 여러 번 인쇄돼 있으면 한 번만 남긴다. 부르는 순서가 다른 곳(1절 뒤·2절 뒤의 후렴 등)은 [파트 구분] 6번대로 그 자리에 각각 적는다.",
   "5. 각 줄의 앞뒤 공백, 줄 번호, 불릿, 따옴표, 괄호 속 코드는 제거한다. 빈 줄은 넣지 않는다.",
   "6. 알아볼 수 없는 부분은 추측해서 채우지 않고 건너뛴다. 없는 가사를 절대 만들어내지 않는다.",
-  "7. 페이지가 이어지는 경우, 앞 페이지 마지막 줄과 다음 페이지 첫 줄이 겹치면 중복을 제거한다.",
+  "7. 페이지가 이어지는 경우, 앞 페이지 마지막 줄과 다음 페이지 첫 줄이 겹치면 중복을 제거한다. 단 섹션 표시줄은 겹친다고 지우지 않는다.",
   "",
   "[출력]",
-  "설명이나 마크다운 없이 JSON만 출력한다.",
-  '{"title": "곡 제목 또는 빈 문자열", "lyrics": ["가사 첫째 줄", "가사 둘째 줄"]}'
+  "설명이나 마크다운 없이 JSON만 출력한다. lyrics 배열에는 섹션 표시줄도 한 항목으로 넣는다.",
+  '{"title": "곡 제목 또는 빈 문자열", "lyrics": ["[1절]", "가사 첫째 줄", "가사 둘째 줄", "[후렴]", "후렴 첫째 줄", "[2절]", "..."]}'
 ].join("\n");
 
 var RESPONSE_SCHEMA = {
@@ -1398,8 +1440,12 @@ function parseLyrics(text){
   }
   var clean = [];
   lines.forEach(function(l){
-    var v = String(l).replace(/^[\s"'“”‘’]+|[\s"'“”‘’]+$/g, "").replace(/\s+/g, " ").trim();
-    if(v) clean.push(v);
+    var raw = String(l == null ? "" : l).replace(/^[\s"'“”‘’]+|[\s"'“”‘’]+$/g, "").replace(/\s+/g, " ").trim();
+    if(!raw) return;
+    // 파트 표시줄([1절] · 후렴 · Chorus …)은 가사와 섮이지 않고 정규화해 한 줄로 남긴다
+    var sec = asSectionLine(raw);
+    if(sec){ clean.push("[" + sec + "]"); return; }
+    clean.push(raw);
   });
   return { title: (title || "").trim(), lines: clean };
 }
@@ -1410,9 +1456,11 @@ function mergeLyrics(acc, next){
     var maxCheck = Math.min(3, out.length, next.length);
     var overlap = 0;
     for(var k = maxCheck; k > 0; k--){
-      var tail = out.slice(out.length - k).join("\n");
-      var head = next.slice(0, k).join("\n");
-      if(tail === head){ overlap = k; break; }
+      var tail = out.slice(out.length - k);
+      var head = next.slice(0, k);
+      // 파트 표시줄이 겹쳤다고 지우면 절과 후렴이 합쳐진다 → 그 경우는 넘긴다
+      if(tail.some(isSectionText) || head.some(isSectionText)) continue;
+      if(tail.join("\n") === head.join("\n")){ overlap = k; break; }
     }
     out = out.concat(next.slice(overlap));
   }
@@ -1488,11 +1536,14 @@ async function extractLyrics(){
     }
 
     if(title) $("#songTitle").value = title;
-    $("#lyrics").value = groupLines(acc, 2);
+    $("#lyrics").value = layoutLyrics(acc.join("\n"), 2);
     renderSlides();
+    var parts = sectionList($("#lyrics").value);
     var secs = Math.max(1, Math.round((Date.now() - t0) / 1000));
-    extractStatus(total + "쪽에서 가사 " + acc.length + "줄을 찾았어요 (" + model + " · " + secs + "초). 잘못 읽은 부분은 아래에서 고치세요.", "ok");
-    toast("가사 " + acc.length + "줄을 뽑았어요!", "ok");
+    extractStatus(total + "쪽에서 가사 " + acc.filter(function(v){ return !isSectionText(v); }).length + "줄" +
+      (parts.length ? "·파트 " + parts.length + "개(" + parts.join("·") + ")" : "") +
+      "를 찾았어요 (" + model + " · " + secs + "초). 잘못 읽은 부분은 아래에서 고치세요.", "ok");
+    toast("가사 " + acc.filter(function(v){ return !isSectionText(v); }).length + "줄을 뽑았어요!", "ok");
     $("#progress").hidden = true;
     flash($("#step3"));
     $("#step3").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1519,32 +1570,119 @@ var editorStats = $("#editorStats");
 function splitLines(text){
   return String(text || "").replace(/\r/g, "").split("\n").map(function(s){ return s.trim(); }).filter(Boolean);
 }
-function parseBlocks(text){
-  return String(text || "").replace(/\r/g, "").split(/\n{2,}/)
-    .map(function(b){ return splitLines(b); })
-    .filter(function(b){ return b.length > 0; });
-}
-function groupLines(lines, n){
-  var blocks = [];
-  for(var i = 0; i < lines.length; i += n){
-    blocks.push(lines.slice(i, i + n).join("\n"));
+
+/* ============================================================
+   파트(섹션) — 앞부분(1절·2절·브릿지)과 후렴구 구분
+   가사 사이의 [1절] · [후렴] 같은 표시를 읽어 슬라이드마다 파트를 붙인다.
+   ============================================================ */
+function sectionLabel(raw){
+  var t = String(raw == null ? "" : raw)
+    .replace(/^[\s\[\]<>(){}【】「」『』]+|[\s\[\]<>(){}【】「」『』]+$/g, "")
+    .replace(/[.:：·\-–—]+$/g, "")
+    .replace(/\s+/g, " ").trim();
+  if(!t) return null;
+  // "1절 (Verse 1)" 처럼 괄호로 덧붙인 표기도 첫 토막으로 읽는다
+  // (”:”·”/” 뒤에 가사가 붙은 줄은 파트 표시가 아니므로 건드리지 않는다)
+  var cands = [t];
+  var head = t.split("(")[0].trim();
+  if(head && head !== t) cands.push(head);
+  for(var i = 0; i < cands.length; i++){
+    var low = cands[i].toLowerCase().replace(/\s+/g, " ").trim();
+    if(!low) continue;
+    if(/^(?:인트로|intro|오프닝|opening)$/.test(low)) return "인트로";
+    if(/^(?:간주|interlude|instrumental|inst\.?)$/.test(low)) return "간주";
+    if(/^(?:엔딩|아웃트로|아웃로|outro|ending|coda|코다|fine|tag)$/.test(low)) return "엔딩";
+    if(/^(?:후렴|후렴구|코러스|코리스|chorus|chorus\s*\d|refrain|hook)$/.test(low)) return "후렴";
+    if(/^(?:프리후렴|프리코러스|pre[-\s]?chorus)$/.test(low)) return "프리후렴";
+    if(/^(?:브릿지|브리지|bridge|br)$/.test(low)) return "브릿지";
+    var m = /^(\d{1,2})\s*절$/.exec(low) || /^verse\s*(\d{1,2})$/.exec(low) || /^v\s*(\d{1,2})$/.exec(low) || /^(\d{1,2})\s*verse$/.exec(low);
+    if(m) return (+m[1]) + "절";
   }
-  return blocks.join("\n\n");
+  return null;
 }
-function tidyBlank(text){
-  return String(text || "").replace(/\r/g, "")
-    .replace(/[ \t]+\n/g, "\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .replace(/^\n+/, "").replace(/\n+$/, "");
+/* 한 줄이 파트 표시줄이면 정규화한 이름을, 아니면 null 을 준다 */
+function asSectionLine(line){
+  var t = String(line == null ? "" : line).replace(/\s+/g, " ").trim();
+  if(!t || t.length > 42) return null;
+  var m = /^[\[【<]\s*([^\]】>]{1,24})\s*[\]】>]$/.exec(t);
+  if(m){
+    var inner = m[1].replace(/\s+/g, " ").trim();
+    return sectionLabel(inner) || inner || null;
+  }
+  // 대괄호 없는 "1절" · "후렴" · "Chorus" 한 줄도 표시로 본다
+  return sectionLabel(t);
+}
+function isSectionText(line){ return asSectionLine(line) !== null; }
+function isChorusSection(sec){ return /후렴|chorus|refrain/i.test(String(sec || "")); }
+
+/* 가사 글을 파트별 블록으로 나눈다. 블록 하나 = 슬라이드 하나.
+   빈 줄도 구분이고, 파트 표시줄도 반드시 새 블록을 연다(절과 후렴이 한 장에 섞이지 않게). */
+function parseSections(text){
+  var rows = String(text || "").replace(/\r/g, "").split("\n");
+  var out = [], cur = [], section = "";
+  function flush(){ if(cur.length){ out.push({ section: section, lines: cur }); cur = []; } }
+  rows.forEach(function(row){
+    var t = row.replace(/[\s\u00a0]+$/g, "").trim();
+    if(!t){ flush(); return; }
+    var sec = asSectionLine(t);
+    if(sec){ flush(); section = sec; return; }
+    cur.push(t);
+  });
+  flush();
+  return out;
+}
+function serializeSections(blocks){
+  var out = [], last = null;
+  blocks.forEach(function(b){
+    if(!b || !b.lines || !b.lines.length) return;
+    var sec = b.section || "";
+    var lines = [];
+    if(sec && sec !== last) lines.push("[" + sec + "]");
+    last = sec;
+    lines.push(b.lines.join("\n"));
+    if(out.length) out.push("");
+    out.push(lines.join("\n"));
+  });
+  return out.join("\n");
+}
+/* n줄씩 나누기 — 파트를 넘어가지 않고, 파트 표시줄은 그대로 살린다. n=0 이면 모양만 정리 */
+function layoutLyrics(text, n){
+  var blocks = parseSections(text);
+  if(!n) return serializeSections(blocks);
+  // 같은 파트가 이어지는 구간끼리 모아서 다시 n줄씩 나눈다 (절과 후렴은 절대 섞이지 않음)
+  var runs = [];
+  blocks.forEach(function(b){
+    var sec = b.section || "";
+    var last = runs[runs.length - 1];
+    if(last && last.section === sec) last.lines = last.lines.concat(b.lines);
+    else runs.push({ section: sec, lines: b.lines.slice() });
+  });
+  var out = [];
+  runs.forEach(function(r){
+    for(var i = 0; i < r.lines.length; i += n) out.push({ section: r.section, lines: r.lines.slice(i, i + n) });
+  });
+  return serializeSections(out);
+}
+function sectionList(text){
+  var seen = [], order = [];
+  parseSections(text).forEach(function(b){
+    if(b.section && seen.indexOf(b.section) < 0){ seen.push(b.section); order.push(b.section); }
+  });
+  return order;
 }
 
 function buildSlideList(){
-  var blocks = parseBlocks(lyricsInput.value);
+  var blocks = parseSections(lyricsInput.value);
   var t = titleInput.value.trim();
   var list = [];
-  if(settings.showTitle && t) list.push({ kind: "title", text: t });
-  blocks.forEach(function(b){ list.push({ kind: "lyrics", lines: b, text: b.join("\n") }); });
-  if(settings.blankEnd && blocks.length) list.push({ kind: "blank", text: "" });
+  if(settings.showTitle && t) list.push({ kind: "title", text: t, section: "", isChorus: false });
+  blocks.forEach(function(b){
+    list.push({
+      kind: "lyrics", lines: b.lines, text: b.lines.join("\n"),
+      section: b.section || "", isChorus: isChorusSection(b.section)
+    });
+  });
+  if(settings.blankEnd && blocks.length) list.push({ kind: "blank", text: "", section: "", isChorus: false });
   return list;
 }
 
@@ -1566,8 +1704,8 @@ function rowsFor(text, fontSize, boxWIn){
   });
   return Math.max(1, rows);
 }
-function fitFontSize(base, text){
-  var avail = (slideHeightIn() - 0.9) * 72;
+function fitFontSize(base, text, extraPadIn){
+  var avail = (slideHeightIn() - 0.9 - (extraPadIn || 0)) * 72;
   var size = base;
   for(var i = 0; i < 6; i++){
     var need = rowsFor(text, size, BOX_W_IN) * size * 1.2;
@@ -1584,6 +1722,40 @@ function hexToRgb(hex){
   if(isNaN(n)) return { r: 0, g: 0, b: 0 };
   return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
 }
+function rgbToHex(r, g, b){
+  return "#" + [r, g, b].map(function(v){
+    var n = Math.max(0, Math.min(255, Math.round(v)));
+    return (n < 16 ? "0" : "") + n.toString(16);
+  }).join("").toUpperCase();
+}
+function mixHex(a, b, t){
+  var A = hexToRgb(a), B = hexToRgb(b);
+  return rgbToHex(A.r + (B.r - A.r) * t, A.g + (B.g - A.g) * t, A.b + (B.b - A.b) * t);
+}
+function luminance(hex){
+  var c = hexToRgb(hex);
+  function f(v){ v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+  return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
+}
+var ACCENT_BASE = "#5B4BE0";
+/* 지금 테마(배경/글자색)에 맞는 파트 배지·후렴 강조 색 */
+function themeColors(){
+  var bg = settings.bg, fg = settings.fg;
+  var dark = luminance(bg) < 0.42;
+  var accent = dark ? mixHex(ACCENT_BASE, "#FFFFFF", 0.45) : mixHex(ACCENT_BASE, "#000000", 0.05);
+  return {
+    dark: dark,
+    accent: accent,
+    chorusInk: dark ? "#FFFFFF" : "#FFFFFF",
+    verseBg: mixHex(bg, fg, dark ? 0.15 : 0.11),
+    verseInk: mixHex(fg, bg, dark ? 0.18 : 0.2),
+    verseLine: mixHex(bg, fg, dark ? 0.28 : 0.2)
+  };
+}
+function rgba(hex, a){
+  var c = hexToRgb(hex);
+  return "rgba(" + c.r + "," + c.g + "," + c.b + "," + a + ")";
+}
 
 function renderSlides(){
   var list = buildSlideList();
@@ -1591,8 +1763,9 @@ function renderSlides(){
   slidePill.textContent = "슬라이드 " + list.length + "장";
   slidePill.className = "pill" + (list.length ? " brand" : "");
 
-  var lineCount = parseBlocks(lyricsInput.value).reduce(function(a, b){ return a + b.length; }, 0);
-  editorStats.textContent = "가사 " + lineCount + "줄 · 슬라이드 " + list.length + "장";
+  var lineCount = parseSections(lyricsInput.value).reduce(function(a, b){ return a + b.lines.length; }, 0);
+  var secs = sectionList(lyricsInput.value);
+  editorStats.textContent = "가사 " + lineCount + "줄 · 슬라이드 " + list.length + "장" + (secs.length ? " · 파트 " + secs.length + "개" : "");
 
   updateFileName();
 
@@ -1606,13 +1779,21 @@ function renderSlides(){
 
   var darkened = bgImage && settings.dim > 0;
   var rgb = hexToRgb(settings.bg), drgb = hexToRgb(settings.fg);
+  var tc = themeColors();
+  var badgeOn = !!settings.showSections;
+  var chorusOn = !!settings.chorusEmphasis;
 
   list.forEach(function(s, i){
+    var showChorus = s.kind === "lyrics" && s.isChorus && chorusOn;
+    var showBadge = s.kind === "lyrics" && !!s.section && badgeOn;
     var card = document.createElement("figure");
-    card.className = "slide" + (s.kind === "blank" ? " empty" : "");
+    card.className = "slide" + (s.kind === "blank" ? " empty" : "") + (showChorus ? " is-chorus" : "");
     card.setAttribute("data-ratio", settings.ratio);
     card.setAttribute("data-kind", s.kind);
     card.setAttribute("data-text", s.text || "");
+    card.setAttribute("data-section", s.section || "");
+    card.setAttribute("data-chorus", showChorus ? "1" : "0");
+    card.setAttribute("data-badge", showBadge ? "1" : "0");
     card.style.background = settings.bg;
     if(bgImage) card.style.backgroundImage = "url('" + bgImage.data + "')", card.style.backgroundSize = "cover", card.style.backgroundPosition = "center";
 
@@ -1621,6 +1802,16 @@ function renderSlides(){
       dim.className = "slide-dim";
       dim.style.background = "rgba(0,0,0," + (settings.dim / 100) + ")";
       card.appendChild(dim);
+    }
+    if(showChorus){
+      var tint = document.createElement("div");
+      tint.className = "slide-tint";
+      tint.style.background = rgba(tc.accent, 0.14);
+      card.appendChild(tint);
+      var bar = document.createElement("div");
+      bar.className = "slide-bar";
+      bar.style.background = tc.accent;
+      card.appendChild(bar);
     }
     if(s.kind === "blank"){
       var empty = document.createElement("div");
@@ -1644,6 +1835,24 @@ function renderSlides(){
       card.appendChild(inner);
     }
 
+    if(showBadge){
+      var secEl = document.createElement("span");
+      secEl.className = "slide-sec" + (showChorus ? " chorus" : "");
+      secEl.textContent = s.section;
+      secEl.title = s.section + " 파트";
+      if(showChorus){
+        secEl.style.background = tc.accent;
+        secEl.style.color = "#fff";
+        secEl.style.borderColor = tc.accent;
+        secEl.style.boxShadow = "0 1px 5px rgba(0,0,0,.28)";
+      }else{
+        secEl.style.background = rgba(tc.verseBg, 0.94);
+        secEl.style.color = tc.verseInk;
+        secEl.style.borderColor = rgba(tc.verseLine, 0.7);
+      }
+      card.appendChild(secEl);
+    }
+
     var num = document.createElement("span");
     num.className = "slide-num";
     num.textContent = String(i + 1);
@@ -1662,14 +1871,16 @@ function renderSlides(){
 }
 
 function fitPreviews(){
-  var H = slideHeightIn();
   $$(".slide", slidesEl).forEach(function(card){
     var w = card.clientWidth;
     if(!w) return;
     var text = card.getAttribute("data-text") || "";
+    var hasBadge = card.getAttribute("data-badge") === "1";
     var base = card.getAttribute("data-kind") === "title" ? Math.min(60, settings.fontSize + 10) : settings.fontSize;
-    var size = text ? fitFontSize(base, text) : base;
+    var size = text ? fitFontSize(base, text, hasBadge ? 0.3 : 0) : base;
     card.style.setProperty("--fs", (size / 720 * w).toFixed(2) + "px");
+    var secEl = card.querySelector(".slide-sec");
+    if(secEl) secEl.style.fontSize = Math.max(7, Math.round(w * 0.032)) + "px";
   });
 }
 window.addEventListener("resize", debounce(fitPreviews, 120));
@@ -1683,15 +1894,48 @@ $$(".fmt-row [data-group]").forEach(function(b){
     var n = parseInt(b.getAttribute("data-group"), 10);
     var lines = splitLines(lyricsInput.value);
     if(!lines.length){ toast("가사를 먼저 넣어 주세요."); return; }
-    lyricsInput.value = groupLines(lines, n);
+    lyricsInput.value = layoutLyrics(lyricsInput.value, n);
     renderSlides();
-    toast(n + "줄씩 슬라이드를 나눴어요.", "ok");
+    var secs = sectionList(lyricsInput.value).length;
+    toast(n + "줄씩 슬라이드를 나눴어요" + (secs ? " · 파트 " + secs + "개는 넘지 않게 나눠요" : "") + ".", "ok");
   });
 });
 $("#tidyBtn").addEventListener("click", function(){
-  lyricsInput.value = tidyBlank(lyricsInput.value);
+  lyricsInput.value = layoutLyrics(lyricsInput.value, 0);
   renderSlides();
-  toast("빈 줄을 정리했어요.");
+  toast("빈 줄과 파트 표시를 정리했어요.");
+});
+
+/* 파트 빠른 넣기 — [1절] · [후렴] 등을 커서 자리에 한 줄로 넣는다 */
+function insertSection(label){
+  var ta = lyricsInput;
+  var v = ta.value;
+  var s = ta.selectionStart == null ? v.length : ta.selectionStart;
+  var e = ta.selectionEnd == null ? s : ta.selectionEnd;
+  // 줄 중간에서 누르면 그 줄을 쫃개지 않고 줄 맨 앞에 넣는다
+  if(e === s && s > 0 && v.charAt(s - 1) !== "\n"){
+    s = v.lastIndexOf("\n", s - 1) + 1;
+    e = s;
+  }
+  if(e < s) e = s;
+  var before = v.slice(0, s).replace(/[ \t]+$/g, "");
+  var after = v.slice(e);
+  var head = "";
+  if(before.length){
+    if(/\n[ \t]*\n$/.test(before)) head = "";
+    else if(/\n$/.test(before)) head = "\n";
+    else head = "\n\n";
+  }
+  var tail = after.length && !/^\r?\n/.test(after) ? "\n" : "";
+  var block = head + "[" + label + "]" + tail;
+  var caret = before.length + block.length;
+  ta.value = before + block + after;
+  try{ ta.focus(); ta.setSelectionRange(caret, caret); }catch(err){}
+  renderSlides();
+  toast("[" + label + "] 파트를 넣었어요.", "ok");
+}
+$$("#tagRow [data-sec]").forEach(function(b){
+  b.addEventListener("click", function(){ insertSection(b.getAttribute("data-sec")); });
 });
 
 /* ============================================================
@@ -1720,6 +1964,8 @@ function syncStyleUI(){
   $("#shadowSw").checked = !!settings.shadow;
   $("#titleSlideSw").checked = !!settings.showTitle;
   $("#blankSw").checked = !!settings.blankEnd;
+  $("#sectionBadgeSw").checked = !!settings.showSections;
+  $("#chorusSw").checked = !!settings.chorusEmphasis;
   $$(".theme", themesEl).forEach(function(el){
     el.setAttribute("aria-pressed", String(el.getAttribute("data-theme") === settings.theme));
   });
@@ -1785,6 +2031,8 @@ $("#boldSw").addEventListener("change", function(){ settings.bold = this.checked
 $("#shadowSw").addEventListener("change", function(){ settings.shadow = this.checked; applyStyle(); });
 $("#titleSlideSw").addEventListener("change", function(){ settings.showTitle = this.checked; applyStyle(); });
 $("#blankSw").addEventListener("change", function(){ settings.blankEnd = this.checked; applyStyle(); });
+$("#sectionBadgeSw").addEventListener("change", function(){ settings.showSections = this.checked; applyStyle(); });
+$("#chorusSw").addEventListener("change", function(){ settings.chorusEmphasis = this.checked; applyStyle(); });
 $("#dimRange").addEventListener("input", function(){
   settings.dim = parseInt(this.value, 10);
   $("#dimVal").textContent = settings.dim + "%";
@@ -1869,8 +2117,10 @@ async function downloadPptx(){
     var bgColorHex = pptColor(settings.bg);
     var fgColorHex = pptColor(settings.fg);
     var shadowOpt = settings.shadow ? { type: "outer", color: "000000", opacity: 0.5, blur: 8, offset: 3, angle: 90 } : null;
+    var tc = themeColors();
+    var noLine = { color: "000000", width: 0, transparency: 100 };
 
-    function paintBackground(slide){
+    function paintBackground(slide, chorus){
       if(bgImage){
         slide.background = { data: bgImage.data };
       }else{
@@ -1880,14 +2130,45 @@ async function downloadPptx(){
         slide.addShape(pptx.ShapeType.rect, {
           x: 0, y: 0, w: W, h: H,
           fill: { color: "000000", transparency: Math.round(100 - settings.dim) },
-          line: { color: "000000", width: 0, transparency: 100 }
+          line: noLine
+        });
+      }
+      if(chorus){
+        // 후렴구 강조 — 파트 색을 은은하게 깐 배경 + 위쪽 포인트 띠
+        slide.addShape(pptx.ShapeType.rect, {
+          x: 0, y: 0, w: W, h: H,
+          fill: { color: pptColor(tc.accent), transparency: 86 },
+          line: noLine
+        });
+        slide.addShape(pptx.ShapeType.rect, {
+          x: 0, y: 0, w: W, h: Math.round(H * 0.022 * 1000) / 1000,
+          fill: { color: pptColor(tc.accent) },
+          line: noLine
         });
       }
     }
 
+    /* 왼쪽 위 파트 배지 — 1절은 차분한 배지, 후렴은 파트 색으로 눈에 띄게 */
+    function addSectionBadge(slide, sec, chorus){
+      var label = String(sec || "");
+      if(!label) return;
+      var bw = Math.min(3.2, 0.62 + label.length * 0.13);
+      slide.addText(label, {
+        shape: pptx.ShapeType.roundRect, rectRadius: 0.14,
+        x: 0.42, y: 0.3, w: bw, h: 0.34,
+        fill: { color: pptColor(chorus ? tc.accent : tc.verseBg) },
+        line: { color: pptColor(chorus ? tc.accent : tc.verseLine), width: 0.75, transparency: chorus ? 100 : 30 },
+        align: "center", valign: "mid",
+        fontSize: 10, bold: true,
+        color: pptColor(chorus ? "#FFFFFF" : tc.verseInk),
+        fontFace: settings.font, margin: 0, fit: "shrink"
+      });
+    }
+
     list.forEach(function(s){
       var slide = pptx.addSlide();
-      paintBackground(slide);
+      var chorus = s.kind === "lyrics" && s.isChorus && !!settings.chorusEmphasis;
+      paintBackground(slide, chorus);
 
       if(s.kind === "blank") return;
 
@@ -1903,14 +2184,17 @@ async function downloadPptx(){
         slide.addShape(pptx.ShapeType.rect, {
           x: W / 2 - 0.7, y: H * 0.7, w: 1.4, h: 0.055,
           fill: { color: fgColorHex, transparency: 45 },
-          line: { color: fgColorHex, width: 0, transparency: 100 }
+          line: noLine
         });
         return;
       }
 
-      var size = fitFontSize(settings.fontSize, s.text);
+      var hasBadge = !!s.section && !!settings.showSections;
+      if(hasBadge) addSectionBadge(slide, s.section, chorus);
+      var pad = hasBadge ? 0.3 : 0;
+      var size = fitFontSize(settings.fontSize, s.text, pad);
       slide.addText(s.text, {
-        x: 0.6, y: 0.45, w: W - 1.2, h: H - 0.9,
+        x: 0.6, y: 0.45 + pad, w: W - 1.2, h: H - 0.9 - pad,
         align: settings.align, valign: "mid",
         fontSize: Math.round(size), bold: !!settings.bold, color: fgColorHex,
         fontFace: settings.font, lineSpacingMultiple: 1.2,
@@ -1967,7 +2251,10 @@ window.__lyricppt = {
   get state(){ return { pages: pages.length, settings: settings, key: !!apiKey, model: model }; },
   setKey: function(k){ keyInput.value = k; return saveKey(true); },
   setText: function(t, l){ if(t !== undefined) titleInput.value = t; if(l !== undefined) lyricsInput.value = l; renderSlides(); },
-  group: function(n){ lyricsInput.value = groupLines(splitLines(lyricsInput.value), n); renderSlides(); },
+  group: function(n){ lyricsInput.value = layoutLyrics(lyricsInput.value, n); renderSlides(); },
+  sections: function(t){ return parseSections(t === undefined ? lyricsInput.value : t); },
+  insertSection: insertSection,
+  slides: function(){ return buildSlideList(); },
   download: downloadPptx,
   parse: parseLyrics,
   addFiles: addFiles

@@ -225,6 +225,8 @@ kbd{font-family:inherit;font-size:11px;font-weight:700;background:#fff;border:1p
 .fmt-row .btn.tag-chip:hover{background:var(--brand-soft);color:var(--brand)}
 .fmt-row .btn.tag-chip.chorus{background:var(--brand-soft);color:var(--brand);border-color:#DED7FF;font-weight:800}
 .fmt-row .btn.tag-chip.chorus:hover{background:#E6E0FF}
+.fmt-row .btn.tag-chip.song{background:#EEF0FF;color:#3B2FAF;border-color:#CFC7FF;font-weight:800}
+.fmt-row .btn.tag-chip.song:hover{background:#E4E2FF}
 .fmt-row .tag-label{align-self:center;font-size:11.5px;font-weight:800;color:var(--brand);letter-spacing:-.01em;padding-right:2px}
 @media(max-width:480px){ .fmt-row{display:grid;grid-template-columns:1fr 1fr} .fmt-row .btn{width:100%} .fmt-row .tag-label{grid-column:1/-1} }
 @media(max-width:600px){
@@ -467,6 +469,14 @@ footer .tiny{font-size:11.5px;margin-top:2px}
         <input type="file" id="fileInput" accept="image/*,application/pdf" multiple hidden>
         <p class="file-hint">끌어다 놓기 · <kbd>Ctrl</kbd>+<kbd>V</kbd> 붙여넣기 · 아이폰은 <b>사진 선택</b></p>
 
+        <div class="switches" style="grid-template-columns:1fr">
+          <label class="switch">
+            <span class="sw-text"><b>가로 2면 자동 나누기</b><small>한 쪽에 2곡이면 좌·우 반으로 잘라서 읽어요</small></span>
+            <input type="checkbox" id="split2up" checked>
+            <span class="track" aria-hidden="true"></span>
+          </label>
+        </div>
+
         <div class="thumbs-head" id="thumbsHead" hidden>
           <span class="meta" id="pagesMeta"></span>
           <button class="btn tiny ghost" id="clearAll" type="button">모두 지우기</button>
@@ -485,7 +495,7 @@ footer .tiny{font-size:11.5px;margin-top:2px}
             </div>
           </div>
           <p class="status-line" id="extractStatus" role="status" aria-live="polite"></p>
-          <p class="hint">여러 쪽이면 순서대로 읽어 이어 붙여요. 순서는 썸네일의 화살표로 바꿀 수 있어요.</p>
+          <p class="hint">여러 쪽이면 순서대로 읽어 이어 붙여요. 가로 악보는 좌·우 두 장으로 나눠 읽어요. 순서는 썸네일의 화살표로 바꿀 수 있어요.</p>
         </div>
       </div>
     </section>
@@ -510,17 +520,19 @@ footer .tiny{font-size:11.5px;margin-top:2px}
             <div class="field">
               <div class="label-row">
                 <label for="lyrics">가사</label>
-                <span class="mini-hint">빈 줄 = 슬라이드 · [1절]·[후렴] = 파트</span>
+                <span class="mini-hint">빈 줄 = 슬라이드 · [1절]·[후렴] = 파트 · [곡: 제목] = 새 곡</span>
               </div>
               <textarea class="textarea" id="lyrics" spellcheck="false" placeholder="여기에 가사를 넣거나, 위에서 AI로 추출하세요.&#10;&#10;빈 줄을 넣으면 그 자리에서 슬라이드가 나뉘어요.&#10;[1절] · [후렴] 같은 파트 표시를 넣으면 앞부분과 후렴구를 나눠서 만들어요."></textarea>
               <div class="fmt-row tag-row" id="tagRow">
                 <span class="tag-label">파트 넣기</span>
+                <button class="btn tiny tag-chip song" data-song="1" type="button">+ 곡 제목</button>
                 <button class="btn tiny tag-chip" data-sec="1절" type="button">+ 1절</button>
                 <button class="btn tiny tag-chip" data-sec="2절" type="button">+ 2절</button>
                 <button class="btn tiny tag-chip chorus" data-sec="후렴" type="button">+ 후렴</button>
                 <button class="btn tiny tag-chip" data-sec="브릿지" type="button">+ 브릿지</button>
               </div>
               <div class="fmt-row">
+                <button class="btn tiny" data-group="1" type="button">1줄씩 나누기</button>
                 <button class="btn tiny" data-group="2" type="button">2줄씩 나누기</button>
                 <button class="btn tiny" data-group="3" type="button">3줄씩 나누기</button>
                 <button class="btn tiny" data-group="4" type="button">4줄씩 나누기</button>
@@ -1021,7 +1033,13 @@ $("#testKey").addEventListener("click", testKey);
 var drop = $("#drop"), fileInput = $("#fileInput"), thumbs = $("#thumbs");
 var pagesPill = $("#pagesPill"), pagesMeta = $("#pagesMeta"), thumbsHead = $("#thumbsHead");
 var MAX_PAGES = 24;
-var MAX_SIDE = 2000;
+/* 겹쳐 인쇄된 1·2·3·4절 가사까지 또렷하게 읽히도록 원본을 크게 만든다 */
+var MAX_SIDE = 2800;
+var PDF_MAX_SCALE = 4.0;
+/* 가로/세로 비가 이보다 크면 '한 쪽에 2곡' 가로 악보로 보고 좌·우로 나눈다 */
+var SPLIT_2UP = 1.15;
+var SPLIT_LEFT = 0.51, SPLIT_RIGHT = 0.49;
+var split2up = store.get("lp_split2up", "1") !== "0";
 
 var pdfWorkerReady = false;
 function setupPdfWorker(){
@@ -1059,6 +1077,90 @@ function canvasToThumb(canvas){
   return c.toDataURL("image/jpeg", 0.78);
 }
 
+/* ---------- 가로 2면(한 쪽에 2곡) 자동 나누기 ----------
+   가로로 긴 악보 한 장은 왼쪽 곡·오른쪽 곡이 한 면에 나란히 인쇄돼 있다.
+   한 번에 두 곡을 읽으면 AI가 한 곡을 건너뛰기 때문에, 올릴 때 좌·우로 잘라
+   각각 '한 곡짜리 악보'로 만든다. (겹치도록 2%씩 겹쳐 잘라 경계 가사도 살린다) */
+function baseItem(meta, w, h, data, thumb){
+  return {
+    id: uid(), kind: meta.kind, name: meta.name, page: meta.page || 0,
+    mime: meta.mime || "image/jpeg", w: w, h: h, data: data, thumb: thumb
+  };
+}
+function isWideSheet(w, h){ return !!w && !!h && w > h * SPLIT_2UP; }
+
+function sheetItems(canvas, meta){
+  var w = canvas.width, h = canvas.height;
+  var full = { data: canvas.toDataURL("image/jpeg", 0.92), thumb: canvasToThumb(canvas), w: w, h: h };
+  if(!split2up || !isWideSheet(w, h)) return [baseItem(meta, w, h, full.data, full.thumb)];
+  var grp = uid();
+  var cutL = Math.max(1, Math.round(w * SPLIT_LEFT));
+  var startR = Math.round(w * SPLIT_RIGHT);
+  var specs = [
+    { half: "L", x: 0, cw: cutL },
+    { half: "R", x: startR, cw: Math.max(1, w - startR) }
+  ];
+  return specs.map(function(sp){
+    var c = document.createElement("canvas");
+    c.width = sp.cw; c.height = h;
+    var cx = c.getContext("2d");
+    cx.fillStyle = "#ffffff";
+    cx.fillRect(0, 0, c.width, c.height);
+    cx.imageSmoothingQuality = "high";
+    cx.drawImage(canvas, sp.x, 0, sp.cw, h, 0, 0, c.width, c.height);
+    var it = baseItem(meta, sp.cw, h, c.toDataURL("image/jpeg", 0.92), canvasToThumb(c));
+    it.half = sp.half;
+    it.grp = grp;
+    it.full = full;        // 나누기 설정을 끄면 이 원본으로 되돌린다
+    return it;
+  });
+}
+/* 악보 한 장을 담는다. 2면으로 나뉘면 두 항목(좌·우)이 담긴다. */
+function pushSheet(canvas, meta){
+  var items = sheetItems(canvas, meta);
+  var room = MAX_PAGES - pages.length;
+  items.slice(0, Math.max(0, room)).forEach(function(it){ pages.push(it); });
+  return items.length;
+}
+
+/* 나누기 스위치를 켜고 끌 때, 이미 담긴 악보도 다시 나누거나 되돌린다 */
+async function resplitPages(){
+  var out = [], seen = {}, changed = 0;
+  for(var i = 0; i < pages.length; i++){
+    var p = pages[i];
+    if(!split2up){
+      if(p.grp){
+        if(seen[p.grp]) continue;
+        seen[p.grp] = 1;
+        var f = p.full || { data: p.data, thumb: p.thumb, w: p.w, h: p.h };
+        out.push(baseItem(p, f.w || p.w, f.h || p.h, f.data, f.thumb));
+      }else{
+        out.push(p);
+      }
+      continue;
+    }
+    if(p.half){ out.push(p); continue; }
+    if(isWideSheet(p.w, p.h)){
+      try{
+        var img = await loadImage(p.data);
+        var c = document.createElement("canvas");
+        c.width = p.w; c.height = p.h;
+        var cx = c.getContext("2d");
+        cx.fillStyle = "#ffffff";
+        cx.fillRect(0, 0, c.width, c.height);
+        cx.drawImage(img, 0, 0, c.width, c.height);
+        out = out.concat(sheetItems(c, p));
+        changed++;
+      }catch(e){ out.push(p); }
+    }else{
+      out.push(p);
+    }
+  }
+  pages = out.slice(0, MAX_PAGES);
+  renderThumbs();
+  if(changed) toast(changed + "장을 가로 2면으로 나눴어요.", "ok");
+}
+
 async function addImageFile(file){
   var url = await fileToDataURL(file);
   var img = await loadImage(url);
@@ -1073,12 +1175,7 @@ async function addImageFile(file){
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-  pages.push({
-    id: uid(), kind: "img", name: file.name || "붙여넣은 사진",
-    page: 0, mime: "image/jpeg",
-    data: canvas.toDataURL("image/jpeg", 0.92),
-    thumb: canvasToThumb(canvas)
-  });
+  pushSheet(canvas, { kind: "img", name: file.name || "붙여넣은 사진", page: 0, mime: "image/jpeg" });
 }
 
 async function addPdfFile(file){
@@ -1092,7 +1189,7 @@ async function addPdfFile(file){
   for(var p = 1; p <= count; p++){
     var page = await pdf.getPage(p);
     var base = page.getViewport({ scale: 1 });
-    var scale = Math.min(3.4, MAX_SIDE / Math.max(base.width, base.height));
+    var scale = Math.min(PDF_MAX_SCALE, MAX_SIDE / Math.max(base.width, base.height));
     var vp = page.getViewport({ scale: scale });
     var canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(vp.width));
@@ -1101,12 +1198,7 @@ async function addPdfFile(file){
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     await page.render({ canvasContext: ctx, viewport: vp }).promise;
-    pages.push({
-      id: uid(), kind: "pdf", name: file.name || "악보.pdf",
-      page: p, mime: "image/jpeg",
-      data: canvas.toDataURL("image/jpeg", 0.92),
-      thumb: canvasToThumb(canvas)
-    });
+    pushSheet(canvas, { kind: "pdf", name: file.name || "악보.pdf", page: p, mime: "image/jpeg" });
     renderThumbs();
     await new Promise(function(r){ setTimeout(r, 0); });
   }
@@ -1147,21 +1239,29 @@ function totalPages(){ return pages.length; }
 
 function renderThumbs(){
   var n = pages.length;
-  pagesPill.textContent = n + "쪽";
+  var splitCount = pages.filter(function(p){ return !!p.half; }).length;
+  pagesPill.textContent = n + (splitCount ? "장" : "쪽");
   pagesPill.className = "pill" + (n ? " brand" : "");
   thumbsHead.hidden = n === 0;
   if(n){
-    var pdfs = pages.filter(function(p){ return p.kind === "pdf"; }).length;
-    var imgs = n - pdfs;
+    // 원본 기준으로 사진 몇 장·PDF 몇 쪽인지 센다 (나뉜 반쪽은 한 장으로 친다)
+    var seenSrc = {}, pdfs = 0, imgs = 0;
+    pages.forEach(function(p){
+      var key = p.grp || p.id;
+      if(seenSrc[key]) return;
+      seenSrc[key] = 1;
+      if(p.kind === "pdf") pdfs++; else imgs++;
+    });
     var parts = [];
     if(imgs) parts.push("사진 " + imgs + "장");
     if(pdfs) parts.push("PDF " + pdfs + "쪽");
-    pagesMeta.textContent = parts.join(" · ") + " = " + n + "쪽";
+    pagesMeta.textContent = parts.join(" · ") + " = " + n + (splitCount ? "장 (가로 2면 좌·우로 나눔)" : "쪽");
   }
   var html = pages.map(function(p, i){
-    var tag = p.kind === "pdf" ? "PDF " + p.page + "쪽" : "사진";
+    var src = p.kind === "pdf" ? "PDF " + p.page + "쪽" : "사진";
+    var tag = src + (p.half ? "-" + (p.half === "L" ? "좌" : "우") : "");
     return '<div class="thumb" data-id="' + p.id + '">' +
-      '<img src="' + p.thumb + '" alt="' + (i + 1) + '번째 악보" loading="lazy">' +
+      '<img src="' + p.thumb + '" alt="' + (i + 1) + '번째 악보 ' + tag + '" loading="lazy">' +
       '<span class="idx">' + (i + 1) + '</span>' +
       '<button class="del" type="button" aria-label="' + (i + 1) + '번째 악보 빼기">×</button>' +
       '<span class="tag">' + tag + '</span>' +
@@ -1194,6 +1294,17 @@ thumbs.addEventListener("click", function(e){
     renderThumbs();
   }
 });
+
+var splitSw = $("#split2up");
+if(splitSw){
+  splitSw.checked = split2up;
+  splitSw.addEventListener("change", function(){
+    split2up = this.checked;
+    store.set("lp_split2up", split2up ? "1" : "0");
+    if(pages.length) resplitPages();
+    else renderThumbs();
+  });
+}
 
 $("#clearAll").addEventListener("click", function(){
   if(!pages.length) return;
@@ -1254,17 +1365,33 @@ document.addEventListener("paste", function(e){
    ============================================================ */
 var EXTRACT_PROMPT = [
   "너는 악보(sheet music) 이미지에서 '노래 가사'만 정확히 뽑아내는 전문가다.",
-  "아래 이미지들은 같은 곡의 악보 페이지들이고, 페이지 순서대로 주어졌다.",
+  "아래 이미지는 악보 한 면이다. (가로 악보를 좌·우로 반씩 나눈 것일 수 있다)",
   "",
   "[목표]",
-  "곡 제목(보이면)과, 실제로 노래하는 가사를 부르는 순서대로 뽑는다.",
+  "이 면에 인쇄된 곡의 제목(보이면)과, 실제로 노래하는 가사를 부르는 순서대로 하나도 빠짐없이 뽑는다.",
+  "",
+  "[한 면에 곡이 둘 이상일 때]",
+  "1. 곡이 바뀌는 곳에 [곡: 곡 제목] 한 줄을 넣고, 그 곡의 가사를 이어서 적는다.",
+  "2. 곡 제목은 악보에 가장 크게 인쇄된 제목을 그대로 쓴다. 제목이 안 보이면 [곡: ] 대신 곡 구분만 하고 title은 빈 문자열로 둔다.",
+  "3. 앞 곡의 마지막 가사 뒤에 다음 곡의 첫 가사를 붙이지 않는다. 곡 경계에는 반드시 [곡: ...] 줄을 둔다.",
+  "4. 곡이 하나뿐이면 [곡: ...] 줄은 넣지 않는다.",
+  "",
+  "[절이 겹쳐 인쇄된 악보 — 가장 중요]",
+  "1. 같은 오선지 아래에 1절·2절·3절·4절 가사가 여러 줄로 겹쳐 인쇄되어 있는 경우가 많다. (예: '1. 하나님이 나팔 소리 진지' / '2. 무덤 속에 잠자는 자' / '3. 주님 다시 오실 날을')",
+  "2. 이때는 인쇄된 줄 순서(위→아래)가 아니라 '절' 순서로 모아서 적는다.",
+  "   - [1절] = 각 오선지의 첫째 줄만 위에서 아래로 모두 모은 것",
+  "   - [2절] = 각 오선지의 둘째 줄만 위에서 아래로 모두 모은 것 (3절·4절도 같은 방식)",
+  "3. 그러므로 절 번호 1.·2.·3.·4. 를 하나의 흐름으로 따라가며, 1절 전체가 끝난 다음에 2절을 시작한다. 절 사이를 섞지 않는다.",
+  "4. 절 번호가 없이 두 줄이 겹쳐 있는 악보는 위 줄을 [1절], 아래 줄을 [2절]로 본다. 겹친 줄이 하나뿐이면 [1절] 하나로 적는다.",
+  "5. 어떤 절도 건너뛰지 않는다. 악보에 적힌 절의 수만큼 [1절]·[2절]·[3절]·[4절]을 모두 만든다.",
+  "6. 후렴이 따로 인쇄돼 있으면 [후렴]으로 적고, 부르는 순서 자리에 둔다.",
   "",
   "[반드시 버린다 — 가사가 아님]",
   "- 오선지, 음표, 쉼표, 셋잇단음표, 붙임줄·이음줄, 스타카토·악센트·페달 같은 모든 기호",
   "- 코드 기호 (C, G, Am7, G/B, F#m7, Bb, N.C. 등) 와 코드 위 숫자",
   "- 조표·박자표(4/4, 3/4, 6/8), 조성(Eb, C major), 템포·셈여림·주법 표시(Allegro, Andante, mf, p, cresc., rit., a tempo, legato, D.C., D.S., Fine, Segno, Coda)",
   "- 마디 번호, 연습 번호, 리허설 마크, 페이지 번호, 머리글·꼬리글",
-  "- 작곡·작사·편곡자 이름, 저작권·출판사 문구, 악기 이름, 파트 표기(Lead, 1st, 2nd, Soprano, Alto, Tenor, Bass)",
+  "- 작곡·작사·편곡자 이름, 저작권·출판사 문구, 악기 이름, 파트 표기(Lead, 1st, 2nd, Soprano, Alto, Tenor, Bass), 'CHORD BY ...' 같은 문구",
   "- (파트/섹션 표시는 버리지 않고 아래 [파트 구분] 규칙대로 섹션 표시줄로 남긴다)",
   "",
   "[파트 구분 — 앞부분(절)과 후렴구]",
@@ -1273,20 +1400,20 @@ var EXTRACT_PROMPT = [
   "3. 악보에 절 번호나 파트 이름이 전혀 안 보이면, 가사가 바뀌는 덩어리를 [1절], [2절]로 나누고 되풀이되는 같은 가사 묶음은 [후렴]으로 표시한다. 확실하지 않으면 나누지 말고 [1절] 하나로 둔다.",
   "4. 절과 후렴의 가사를 절대 한 섹션으로 합치지 않는다. 가사가 바뀌는 지점(절→후렴, 후렴→절)에는 반드시 새 섹션 표시줄을 쓴다.",
   "5. 섹션 표시줄은 가사가 아니므로 가사 줄과 섞지 않고, 그 섹션의 첫 가사 바로 앞 줄에 둔다.",
-  "6. 같은 후렴이 1절 뒤와 2절 뒤에 따로 인쇄돼 있거나 반복 표시(D.C., D.S., '후렴' 표시)로 다시 부르는 곳이 있으면, 부르는 순서대로 그 자리에 [후렴]과 가사를 다시 적는다.",
   "",
   "[지킬 것]",
   "1. 가사는 악보에 인쇄된 줄 단위로, 노래하는 순서대로 한 줄씩 나눈다. 여러 줄을 마음대로 합치거나 한 줄을 임의로 쪼개지 않는다.",
   "2. 음절이 띄어 쓰였거나 하이픈으로 끊겨 있으면 자연스럽게 붙인다. 예: '하 늘 의' → '하늘의', '하-늘-의' → '하늘의'. 단 실제 단어 사이의 띄어쓰기는 살린다.",
   "3. 표기된 언어와 철자를 그대로 옮긴다. 번역·의역·맞춤법 교정·대소문자 변경 금지.",
-  "4. 같은 가사가 같은 자리에서 여러 번 인쇄돼 있으면 한 번만 남긴다. 부르는 순서가 다른 곳(1절 뒤·2절 뒤의 후렴 등)은 [파트 구분] 6번대로 그 자리에 각각 적는다.",
-  "5. 각 줄의 앞뒤 공백, 줄 번호, 불릿, 따옴표, 괄호 속 코드는 제거한다. 빈 줄은 넣지 않는다.",
+  "4. 같은 가사가 같은 자리에서 여러 번 인쇄돼 있으면 한 번만 남긴다. 부르는 순서가 다른 곳(1절 뒤·2절 뒤의 후렴 등)은 그 자리에 각각 적는다.",
+  "5. 각 줄의 앞뒤 공백, 줄 번호(1. 2. 3.), 불릿, 따옴표, 괄호 속 코드는 제거한다. 빈 줄은 넣지 않는다.",
   "6. 알아볼 수 없는 부분은 추측해서 채우지 않고 건너뛴다. 없는 가사를 절대 만들어내지 않는다.",
-  "7. 페이지가 이어지는 경우, 앞 페이지 마지막 줄과 다음 페이지 첫 줄이 겹치면 중복을 제거한다. 단 섹션 표시줄은 겹친다고 지우지 않는다.",
+  "7. 가사가 길어도 중간에 끊지 않는다. 마지막 절의 마지막 줄까지 전부 적는다.",
+  "8. 페이지가 이어지는 경우, 앞 페이지 마지막 줄과 다음 페이지 첫 줄이 겹치면 중복을 제거한다. 단 섹션 표시줄은 겹친다고 지우지 않는다.",
   "",
   "[출력]",
-  "설명이나 마크다운 없이 JSON만 출력한다. lyrics 배열에는 섹션 표시줄도 한 항목으로 넣는다.",
-  '{"title": "곡 제목 또는 빈 문자열", "lyrics": ["[1절]", "가사 첫째 줄", "가사 둘째 줄", "[후렴]", "후렴 첫째 줄", "[2절]", "..."]}'
+  "설명이나 마크다운 없이 JSON만 출력한다. lyrics 배열에는 섹션 표시줄([1절]·[후렴])도, 곡 표시줄([곡: 제목])도 한 항목으로 넣는다.",
+  '{"title": "곡 제목 또는 빈 문자열", "lyrics": ["[1절]", "가사 첫째 줄", "가사 둘째 줄", "[2절]", "...", "[곡: 다음 곡 제목]", "[1절]", "..."]}'
 ].join("\n");
 
 var RESPONSE_SCHEMA = {
@@ -1368,8 +1495,8 @@ async function geminiCall(parts, attempts, opts){
       // 0: 스키만 포함한 전체 설정 / 1: 스키마 없이 텍스트로 / 2: 설정 최소화
       // thinkingConfig는 기본으로 보내지 않는다 (Gemini 3 이후 모델은 thinkingBudget:0 을 400으로 거부할 수 있다)
       var gc;
-      if(stage === 0) gc = { temperature: 0.1, maxOutputTokens: 8192, responseMimeType: "application/json", responseSchema: RESPONSE_SCHEMA };
-      else if(stage === 1) gc = { temperature: 0.1, maxOutputTokens: 8192 };
+      if(stage === 0) gc = { temperature: 0.1, maxOutputTokens: 16384, responseMimeType: "application/json", responseSchema: RESPONSE_SCHEMA };
+      else if(stage === 1) gc = { temperature: 0.1, maxOutputTokens: 16384 };
       else gc = {};
 
       var r;
@@ -1416,6 +1543,56 @@ async function geminiCall(parts, attempts, opts){
   throw lastErr || new Error("요청에 실패했어요.");
 }
 
+/* [곡: 제목] 줄 — 곡이 바뀌는 표시. 파트([1절]·[후렴])와는 다른 종류다. */
+function songLineTitle(line){
+  var t = String(line == null ? "" : line).replace(/\s+/g, " ").trim();
+  if(!t || t.length > 90) return null;
+  var m = /^[\[【<(]\s*(?:곡|노래|곡명|song|title)\s*[:：]\s*(.*?)\s*[\]】>)]$/i.exec(t);
+  if(m) return m[1].replace(/\s+/g, " ").trim();
+  var m2 = /^(?:곡|곡명|song|title)\s*[:：]\s*(.+)$/i.exec(t);
+  if(m2) return m2[1].replace(/\s+/g, " ").trim();
+  return null;
+}
+function isSongText(line){ return songLineTitle(line) !== null; }
+/* 가사·파트·곡 표시 중 무엇이든 '경계선'인 줄 */
+function isMarkerLine(line){ return isSongText(line) || isSectionText(line); }
+function songKey(t){ return String(t || "").replace(/[\s\[\]【】<>(){}.,:：·\-–—"'“”‘’]/g, "").toLowerCase(); }
+
+/* AI 응답 하나(한 면)를 곡 단위로 나눈다. 응답 안에 [곡: ...] 가 또 있으면 그것도 새 곡. */
+function splitParsedSongs(parsed){
+  var songs = [], cur = null;
+  function open(title){ cur = { title: String(title || "").trim(), lines: [] }; songs.push(cur); }
+  open(parsed && parsed.title);
+  ((parsed && parsed.lines) || []).forEach(function(l){
+    var t = songLineTitle(l);
+    if(t !== null){
+      // 제목만 반복된 줄이면(같은 곡이 다음 페이지에 다시 인쇄된 경우) 그냥 이어 붙인다
+      if(!cur.lines.length && cur.title && songKey(cur.title) === songKey(t)) return;
+      if(!cur.lines.length && !cur.title){ cur.title = t; return; }
+      open(t);
+      return;
+    }
+    if(!cur) open("");
+    cur.lines.push(l);
+  });
+  return songs.filter(function(s){ return s.lines.length || s.title; });
+}
+
+/* 곡 목록 → 가사 편집기 글 (2곡 이상이면 곡마다 [곡: 제목] 줄을 넣는다) */
+function songsToText(list){
+  var multi = (list || []).length > 1;
+  var out = [];
+  (list || []).forEach(function(s, i){
+    if(!s.lines.length) return;
+    var block = [];
+    if(multi && s.title) block.push("[곡: " + s.title + "]");
+    block = block.concat(s.lines);
+    if(out.length) out.push("");
+    out.push(block.join("\n"));
+  });
+  return out.join("\n");
+}
+
 function parseLyrics(text){
   var t = String(text || "").trim();
   t = t.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "").trim();
@@ -1442,6 +1619,9 @@ function parseLyrics(text){
   lines.forEach(function(l){
     var raw = String(l == null ? "" : l).replace(/^[\s"'“”‘’]+|[\s"'“”‘’]+$/g, "").replace(/\s+/g, " ").trim();
     if(!raw) return;
+    // 곡 표시줄([곡: 제목])은 그대로 한 줄로 남긴다
+    var song = songLineTitle(raw);
+    if(song !== null){ clean.push("[곡: " + song + "]"); return; }
     // 파트 표시줄([1절] · 후렴 · Chorus …)은 가사와 섮이지 않고 정규화해 한 줄로 남긴다
     var sec = asSectionLine(raw);
     if(sec){ clean.push("[" + sec + "]"); return; }
@@ -1458,8 +1638,8 @@ function mergeLyrics(acc, next){
     for(var k = maxCheck; k > 0; k--){
       var tail = out.slice(out.length - k);
       var head = next.slice(0, k);
-      // 파트 표시줄이 겹쳤다고 지우면 절과 후렴이 합쳐진다 → 그 경우는 넘긴다
-      if(tail.some(isSectionText) || head.some(isSectionText)) continue;
+      // 파트·곡 표시줄이 겹쳤다고 지우면 절과 후렴, 곡과 곡이 합쳐진다 → 그 경우는 넘긴다
+      if(tail.some(isMarkerLine) || head.some(isMarkerLine)) continue;
       if(tail.join("\n") === head.join("\n")){ overlap = k; break; }
     }
     out = out.concat(next.slice(overlap));
@@ -1489,10 +1669,10 @@ async function extractLyrics(){
   $("#barFill").style.width = "0%";
   extractStatus("악보를 읽고 있어요…");
 
-  var BATCH = 4;
+  var BATCH = 1;                 // 2면 나누기로 한 번에 한 곡만 보므로, 한 면씩 집중해서 읽힌다
   var total = pages.length;
   var done = 0;
-  var acc = [], title = "";
+  var songs = [];                // [{ title, lines }] — 곡이 바뀌면 새로 추가한다
   var t0 = Date.now();
 
   try{
@@ -1509,41 +1689,62 @@ async function extractLyrics(){
       // 네트워크 등으로 목록을 못 받아도, 아래에서 기본 모델로 계속 시도한다
     }
     extractStatus("악보를 읽고 있어요 · " + model);
-    $("#progressText").textContent = "0 / " + total + "쪽";
+    $("#progressText").textContent = "0 / " + total + "면";
 
     for(var start = 0; start < total; start += BATCH){
       var batch = pages.slice(start, start + BATCH);
-      var parts = [{ text: EXTRACT_PROMPT + (total > BATCH ? "\n\n(전체 " + total + "쪽 중 " + (start + 1) + "–" + (start + batch.length) + "쪽)" : "") }];
+      var parts = [{ text: EXTRACT_PROMPT + (total > BATCH ? "\n\n(전체 " + total + "면 중 " + (start + 1) + "–" + (start + batch.length) + "면째 악보)" : "") }];
       batch.forEach(function(p){
         parts.push({ inline_data: { mime_type: p.mime || "image/jpeg", data: String(p.data).split(",")[1] } });
       });
-      $("#progressText").textContent = (start + 1) + " / " + total + "쪽 읽는 중";
+      $("#progressText").textContent = (start + 1) + " / " + total + "면 읽는 중";
       var out = await geminiCall(parts, 3, { onModelSwitch: function(next){
         extractStatus("이 모델로 악보를 못 읽어서 " + next + " 모델로 다시 시도하고 있어요…", "warn");
       }});
       var parsed = parseLyrics(out.text);
-      if(!title && parsed.title) title = parsed.title;
-      acc = mergeLyrics(acc, parsed.lines);
+      // 한 면에서 읽은 결과를 곡 단위로 나눠 순서대로 붙인다 (곡은 절대 섞지 않는다)
+      splitParsedSongs(parsed).forEach(function(chunk){
+        var last = songs[songs.length - 1];
+        var sameSong = last && (!chunk.title || songKey(last.title) === songKey(chunk.title));
+        if(sameSong){
+          // 같은 면을 다시 읽어 같은 가사가 또 나온 경우는 붙이지 않는다
+          if(chunk.lines.every(function(l){ return last.lines.indexOf(l) >= 0; })) return;
+          last.lines = mergeLyrics(last.lines, chunk.lines);
+          if(!last.title && chunk.title) last.title = chunk.title;
+          return;
+        }
+        // 같은 곡을 이미 다 읽었는데 한 번 더 읽힌 경우(같은 면을 두 번 읽는 등)는 버린다
+        var seen = chunk.title && songs.filter(function(s){
+          return s.title && songKey(s.title) === songKey(chunk.title);
+        })[0];
+        if(seen && chunk.lines.every(function(l){ return seen.lines.indexOf(l) >= 0; })) return;
+        songs.push({ title: chunk.title || "", lines: chunk.lines.slice() });
+      });
       done = Math.min(total, start + batch.length);
       $("#barFill").style.width = Math.round(done / total * 100) + "%";
-      $("#progressText").textContent = done + " / " + total + "쪽";
+      $("#progressText").textContent = done + " / " + total + "면";
     }
 
-    if(!acc.length){
+    if(!songs.length){
       extractStatus("가사를 찾지 못했어요. 악보가 흐리거나 손글씨면 인식이 어려워요. 더 밝게 찍은 사진으로 다시 시도해 보세요.", "err");
       toast("가사를 찾지 못했어요.", "err");
       return;
     }
 
-    if(title) $("#songTitle").value = title;
-    $("#lyrics").value = layoutLyrics(acc.join("\n"), 2);
+    var firstTitle = (songs[0] && songs[0].title) || "";
+    if(firstTitle) $("#songTitle").value = firstTitle;
+    // 기본은 '가사 한 줄 = 슬라이드 한 장'
+    lyricsInput.value = layoutLyrics(songsToText(songs), 1);
     renderSlides();
-    var parts = sectionList($("#lyrics").value);
+    var lineCount = songs.reduce(function(a, s){
+      return a + s.lines.filter(function(v){ return !isMarkerLine(v); }).length;
+    }, 0);
     var secs = Math.max(1, Math.round((Date.now() - t0) / 1000));
-    extractStatus(total + "쪽에서 가사 " + acc.filter(function(v){ return !isSectionText(v); }).length + "줄" +
-      (parts.length ? "·파트 " + parts.length + "개(" + parts.join("·") + ")" : "") +
+    var secNames = sectionList(lyricsInput.value);
+    extractStatus(total + "면에서 " + (songs.length > 1 ? songs.length + "곡 · " : "") + "가사 " + lineCount + "줄" +
+      (secNames.length ? "·파트 " + secNames.length + "개(" + secNames.join("·") + ")" : "") +
       "를 찾았어요 (" + model + " · " + secs + "초). 잘못 읽은 부분은 아래에서 고치세요.", "ok");
-    toast("가사 " + acc.filter(function(v){ return !isSectionText(v); }).length + "줄을 뽑았어요!", "ok");
+    toast((songs.length > 1 ? songs.length + "곡 " : "") + "가사 " + lineCount + "줄을 뽑았어요!", "ok");
     $("#progress").hidden = true;
     flash($("#step3"));
     $("#step3").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1617,13 +1818,18 @@ function isChorusSection(sec){ return /후렴|chorus|refrain/i.test(String(sec |
 
 /* 가사 글을 파트별 블록으로 나눈다. 블록 하나 = 슬라이드 하나.
    빈 줄도 구분이고, 파트 표시줄도 반드시 새 블록을 연다(절과 후렴이 한 장에 섞이지 않게). */
+/* 가사 글을 파트별 블록으로 나눈다. 블록 하나 = 슬라이드 하나.
+   빈 줄도 구분이고, 파트 표시줄도 반드시 새 블록을 연다(절과 후렴이 한 장에 섞이지 않게).
+   [곡: 제목] 줄은 곡 경계다 — 그 뒤 블록은 새 곡(song)이고 파트도 처음부터 다시 시작한다. */
 function parseSections(text){
   var rows = String(text || "").replace(/\r/g, "").split("\n");
-  var out = [], cur = [], section = "";
-  function flush(){ if(cur.length){ out.push({ section: section, lines: cur }); cur = []; } }
+  var out = [], cur = [], section = "", song = "";
+  function flush(){ if(cur.length){ out.push({ section: section, song: song, lines: cur }); cur = []; } }
   rows.forEach(function(row){
     var t = row.replace(/[\s\u00a0]+$/g, "").trim();
     if(!t){ flush(); return; }
+    var st = songLineTitle(t);
+    if(st !== null){ flush(); song = st; section = ""; return; }
     var sec = asSectionLine(t);
     if(sec){ flush(); section = sec; return; }
     cur.push(t);
@@ -1632,34 +1838,41 @@ function parseSections(text){
   return out;
 }
 function serializeSections(blocks){
-  var out = [], last = null;
+  var out = [], lastSec = null, lastSong = null;
   blocks.forEach(function(b){
     if(!b || !b.lines || !b.lines.length) return;
     var sec = b.section || "";
+    var song = b.song || "";
     var lines = [];
-    if(sec && sec !== last) lines.push("[" + sec + "]");
-    last = sec;
+    if(song && song !== lastSong){
+      lines.push("[곡: " + song + "]");
+      lastSec = null;          // 곡이 바뀌면 파트도 처음부터 다시 적는다 ([1절]이 사라지지 않게)
+    }
+    lastSong = song;
+    if(sec && sec !== lastSec) lines.push("[" + sec + "]");
+    lastSec = sec;
     lines.push(b.lines.join("\n"));
     if(out.length) out.push("");
     out.push(lines.join("\n"));
   });
   return out.join("\n");
 }
-/* n줄씩 나누기 — 파트를 넘어가지 않고, 파트 표시줄은 그대로 살린다. n=0 이면 모양만 정리 */
+/* n줄씩 나누기 — 파트·곡을 넘어가지 않고, 표시줄은 그대로 살린다. n=0 이면 모양만 정리 */
 function layoutLyrics(text, n){
   var blocks = parseSections(text);
   if(!n) return serializeSections(blocks);
-  // 같은 파트가 이어지는 구간끼리 모아서 다시 n줄씩 나눈다 (절과 후렴은 절대 섞이지 않음)
+  // 같은 곡의 같은 파트가 이어지는 구간끼리 모아서 다시 n줄씩 나눈다
+  // (절과 후렴, 곡과 곡은 절대 섞이지 않음)
   var runs = [];
   blocks.forEach(function(b){
-    var sec = b.section || "";
+    var key = (b.song || "") + "\u0000" + (b.section || "");
     var last = runs[runs.length - 1];
-    if(last && last.section === sec) last.lines = last.lines.concat(b.lines);
-    else runs.push({ section: sec, lines: b.lines.slice() });
+    if(last && last.key === key) last.lines = last.lines.concat(b.lines);
+    else runs.push({ key: key, song: b.song || "", section: b.section || "", lines: b.lines.slice() });
   });
   var out = [];
   runs.forEach(function(r){
-    for(var i = 0; i < r.lines.length; i += n) out.push({ section: r.section, lines: r.lines.slice(i, i + n) });
+    for(var i = 0; i < r.lines.length; i += n) out.push({ song: r.song, section: r.section, lines: r.lines.slice(i, i + n) });
   });
   return serializeSections(out);
 }
@@ -1670,19 +1883,40 @@ function sectionList(text){
   });
   return order;
 }
+/* 가사 글에 [곡: ...] 로 구분된 곡 제목들 (나오는 순서대로) */
+function songTitles(text){
+  var seen = {}, out = [];
+  parseSections(text).forEach(function(b){
+    var t = b.song || "";
+    if(!t || seen[songKey(t)]) return;
+    seen[songKey(t)] = 1;
+    out.push(t);
+  });
+  return out;
+}
 
 function buildSlideList(){
   var blocks = parseSections(lyricsInput.value);
   var t = titleInput.value.trim();
+  var songs = songTitles(lyricsInput.value);
+  var multi = songs.length > 0;
   var list = [];
-  if(settings.showTitle && t) list.push({ kind: "title", text: t, section: "", isChorus: false });
+  // 곡이 하나면 #songTitle 로 제목 슬라이드를 앞에 둔다 (지금까지 하던 방식)
+  if(!multi && settings.showTitle && t) list.push({ kind: "title", text: t, section: "", isChorus: false, song: "" });
+  var lastSong = null;
   blocks.forEach(function(b){
+    var song = b.song || "";
+    // 곡이 바뀌는 자리마다 그 곡의 제목 슬라이드를 넣는다. 곡 사이 가사는 합치지 않는다.
+    if(multi && song && song !== lastSong && settings.showTitle){
+      list.push({ kind: "title", text: song, section: "", isChorus: false, song: song, isSongTitle: true });
+    }
+    if(multi && song) lastSong = song;
     list.push({
       kind: "lyrics", lines: b.lines, text: b.lines.join("\n"),
-      section: b.section || "", isChorus: isChorusSection(b.section)
+      section: b.section || "", isChorus: isChorusSection(b.section), song: song
     });
   });
-  if(settings.blankEnd && blocks.length) list.push({ kind: "blank", text: "", section: "", isChorus: false });
+  if(settings.blankEnd && blocks.length) list.push({ kind: "blank", text: "", section: "", isChorus: false, song: "" });
   return list;
 }
 
@@ -1765,7 +1999,8 @@ function renderSlides(){
 
   var lineCount = parseSections(lyricsInput.value).reduce(function(a, b){ return a + b.lines.length; }, 0);
   var secs = sectionList(lyricsInput.value);
-  editorStats.textContent = "가사 " + lineCount + "줄 · 슬라이드 " + list.length + "장" + (secs.length ? " · 파트 " + secs.length + "개" : "");
+  var songCount = songTitles(lyricsInput.value).length;
+  editorStats.textContent = (songCount > 1 ? songCount + "곡 · " : "") + "가사 " + lineCount + "줄 · 슬라이드 " + list.length + "장" + (secs.length ? " · 파트 " + secs.length + "개" : "");
 
   updateFileName();
 
@@ -1860,7 +2095,7 @@ function renderSlides(){
 
     var kind = document.createElement("span");
     kind.className = "slide-kind";
-    kind.textContent = s.kind === "title" ? "제목" : s.kind === "blank" ? "빈 면" : "가사";
+    kind.textContent = s.kind === "title" ? (s.isSongTitle ? "곡 제목" : "제목") : s.kind === "blank" ? "빈 면" : "가사";
     card.appendChild(kind);
 
     slidesEl.appendChild(card);
@@ -1936,6 +2171,41 @@ function insertSection(label){
 }
 $$("#tagRow [data-sec]").forEach(function(b){
   b.addEventListener("click", function(){ insertSection(b.getAttribute("data-sec")); });
+});
+
+/* 곡 quick 넣기 — [곡: 새 곡] 을 커서 자리에 넣고 제목 부분을 골라 준다 */
+function insertSong(title){
+  var ta = lyricsInput;
+  var v = ta.value;
+  var s = ta.selectionStart == null ? v.length : ta.selectionStart;
+  var e = ta.selectionEnd == null ? s : ta.selectionEnd;
+  // 글 맨 끝에서 누르면 새 곡을 맨 뒤에 붙인다 (마지막 줄을 새 곡으로 끌고 가지 않게)
+  if(e === s && s === v.length && s > 0 && v.charAt(s - 1) !== "\n"){
+    e = s;
+  }else if(e === s && s > 0 && v.charAt(s - 1) !== "\n"){
+    s = v.lastIndexOf("\n", s - 1) + 1;
+    e = s;
+  }
+  if(e < s) e = s;
+  var before = v.slice(0, s).replace(/[ \t]+$/g, "");
+  var after = v.slice(e);
+  var head = "";
+  if(before.length){
+    if(/\n[ \t]*\n$/.test(before)) head = "";
+    else if(/\n$/.test(before)) head = "\n";
+    else head = "\n\n";
+  }
+  var tail = after.length && !/^\r?\n/.test(after) ? "\n" : "";
+  var label = title || "새 곡";
+  var block = head + "[곡: " + label + "]" + tail;
+  var caret = before.length + head.length + "[곡: ".length;
+  ta.value = before + block + after;
+  try{ ta.focus(); ta.setSelectionRange(caret, caret + label.length); }catch(err){}
+  renderSlides();
+  toast("새 곡 표시를 넣었어요. 제목을 고쳐 주세요.", "ok");
+}
+$$("#tagRow [data-song]").forEach(function(b){
+  b.addEventListener("click", function(){ insertSong(); });
 });
 
 /* ============================================================
@@ -2080,8 +2350,19 @@ function safeFileName(t){
   if(!v) v = "악보_가사";
   return v.slice(0, 60);
 }
+/* 저장될 파일 이름 — 여러 곡이면 "<첫 곡> 외 N곡" */
+function pptxBaseName(){
+  var songs = songTitles(lyricsInput.value);
+  var typed = titleInput.value.trim();
+  if(songs.length > 1){
+    var first = (typed && songKey(typed) !== songKey(songs[0])) ? typed : songs[0];
+    return safeFileName(first) + " 외 " + (songs.length - 1) + "곡";
+  }
+  if(songs.length === 1) return safeFileName(typed || songs[0]);
+  return safeFileName(typed);
+}
 function updateFileName(){
-  $("#fileName").textContent = safeFileName(titleInput.value.trim()) + ".pptx";
+  $("#fileName").textContent = pptxBaseName() + ".pptx";
 }
 titleInput.addEventListener("input", updateFileName);
 
@@ -2203,7 +2484,7 @@ async function downloadPptx(){
       });
     });
 
-    var name = safeFileName(titleInput.value.trim()) + ".pptx";
+    var name = pptxBaseName() + ".pptx";
     await pptx.writeFile({ fileName: name });
     toast("PPTX를 만들었어요. 다운로드 폴더를 확인해 보세요.", "ok");
   }catch(err){
@@ -2254,6 +2535,10 @@ window.__lyricppt = {
   group: function(n){ lyricsInput.value = layoutLyrics(lyricsInput.value, n); renderSlides(); },
   sections: function(t){ return parseSections(t === undefined ? lyricsInput.value : t); },
   insertSection: insertSection,
+  insertSong: insertSong,
+  songs: function(t){ return songTitles(t === undefined ? lyricsInput.value : t); },
+  fileName: function(){ return pptxBaseName() + ".pptx"; },
+  setSplit: function(on){ split2up = !!on; var el = $("#split2up"); if(el) el.checked = split2up; renderThumbs(); },
   slides: function(){ return buildSlideList(); },
   download: downloadPptx,
   parse: parseLyrics,

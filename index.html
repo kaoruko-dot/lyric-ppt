@@ -1,0 +1,1750 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>가사 PPT · 악보에서 가사만 뽑아 슬라이드로</title>
+<meta name="description" content="악보 사진이나 PDF를 올리면 가사만 골라 읽어 PPTX 슬라이드로 만들어 주는 웹앱. 설치 없이 무료로.">
+<meta name="theme-color" content="#5B4BE0">
+<meta name="color-scheme" content="light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="가사 PPT">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://generativelanguage.googleapis.com">
+<style>
+:root{
+  --brand:#5B4BE0;
+  --brand-600:#4B3BCB;
+  --brand-soft:#EFECFF;
+  --brand-soft-2:#F6F4FF;
+  --ink:#14161F;
+  --ink-2:#3C4050;
+  --muted:#6B7080;
+  --faint:#8A8FA3;
+  --line:#E6E7F1;
+  --line-2:#EFF0F7;
+  --bg:#F5F6FB;
+  --white:#fff;
+  --ok:#0E8F62;
+  --ok-soft:#E5F6EF;
+  --warn:#B45309;
+  --warn-soft:#FEF3E2;
+  --err:#C2334D;
+  --err-soft:#FDECEF;
+  --r-lg:24px;
+  --r-md:16px;
+  --r-sm:12px;
+  --shadow-card:0 1px 2px rgba(20,22,31,.04), 0 18px 40px -28px rgba(20,22,31,.35);
+  --font:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","맑은 고딕","Noto Sans KR",system-ui,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;font-family:var(--font);color:var(--ink);background:var(--bg);
+  line-height:1.55;-webkit-font-smoothing:antialiased;
+  word-break:keep-all;overflow-wrap:break-word;
+  overflow-x:hidden;-webkit-tap-highlight-color:transparent;
+}
+body::before{
+  content:"";position:fixed;inset:0 0 auto 0;height:460px;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(900px 320px at 50% -120px,#E9E4FF 0%,rgba(233,228,255,0) 70%),
+    radial-gradient(600px 260px at 88% 30px,#E4F3FF 0%,rgba(228,243,255,0) 70%);
+}
+img{max-width:100%;display:block}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--brand);text-decoration:none}
+a:hover{text-decoration:underline}
+:focus-visible{outline:3px solid rgba(91,75,224,.35);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px;position:relative;z-index:1}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* ---------- nav ---------- */
+.nav{
+  position:sticky;top:0;z-index:50;
+  background:rgba(245,246,251,.82);backdrop-filter:saturate(180%) blur(14px);
+  -webkit-backdrop-filter:saturate(180%) blur(14px);
+  border-bottom:1px solid rgba(230,231,241,.7);
+}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;height:62px;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;min-width:0}
+.brand img{width:30px;height:30px;border-radius:9px;box-shadow:0 2px 6px rgba(91,75,224,.28)}
+.brand b{font-size:15.5px;letter-spacing:-.02em;font-weight:800}
+.brand span{font-size:11px;color:var(--faint);font-weight:600;letter-spacing:.02em;border:1px solid var(--line);padding:2px 7px;border-radius:999px}
+.nav-meta{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(14,143,98,.14)}
+@media(max-width:520px){ .nav-meta{font-size:11.5px} .brand span{display:none} }
+
+/* ---------- hero ---------- */
+.hero{text-align:center;padding:56px 0 36px}
+.eyebrow{display:inline-flex;align-items:center;gap:7px;margin:0 0 16px;padding:6px 13px;border-radius:999px;background:var(--white);border:1px solid var(--line);font-size:12.5px;font-weight:700;color:var(--brand);letter-spacing:-.01em;box-shadow:0 1px 2px rgba(20,22,31,.04)}
+.hero h1{margin:0;font-size:clamp(28px,5.4vw,46px);line-height:1.24;letter-spacing:-.035em;font-weight:850}
+.hero h1 em{font-style:normal;color:var(--brand)}
+.hero .lede{max-width:600px;margin:16px auto 0;color:var(--muted);font-size:clamp(14px,2.4vw,16px);letter-spacing:-.01em}
+.chips{list-style:none;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:22px 0 0;padding:0}
+.chips li{font-size:12.5px;font-weight:600;color:var(--ink-2);background:rgba(255,255,255,.8);border:1px solid var(--line);border-radius:999px;padding:7px 12px;display:flex;align-items:center;gap:6px}
+.chips svg{width:14px;height:14px;color:var(--brand);flex:none}
+@media(max-width:640px){ .hero{padding:34px 0 24px} .hero .lede br{display:none} }
+
+/* ---------- step cards ---------- */
+.steps{display:flex;flex-direction:column;gap:16px;padding-bottom:8px}
+.card{background:var(--white);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-card);overflow:hidden;scroll-margin-top:76px}
+.card.flash{animation:flash 1.4s ease}
+@keyframes flash{0%,100%{box-shadow:var(--shadow-card)}30%{box-shadow:0 0 0 4px rgba(91,75,224,.18),var(--shadow-card)}}
+.step-head{display:flex;align-items:flex-start;gap:13px;padding:20px 22px;border-bottom:1px solid var(--line-2)}
+.num{flex:none;width:30px;height:30px;border-radius:10px;background:var(--brand-soft);color:var(--brand);font-weight:850;font-size:14px;display:grid;place-items:center;margin-top:1px}
+.step-title{flex:1;min-width:0}
+.step-title h2{margin:0;font-size:16.5px;font-weight:800;letter-spacing:-.02em;line-height:1.4}
+.step-title p{margin:2px 0 0;font-size:12.8px;color:var(--muted);letter-spacing:-.01em}
+.pill{flex:none;font-size:11.5px;font-weight:700;padding:5px 10px;border-radius:999px;background:#F2F3F8;color:var(--muted);white-space:nowrap;letter-spacing:-.01em}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.brand{background:var(--brand-soft);color:var(--brand)}
+.step-body{padding:20px 22px 22px}
+@media(max-width:600px){
+  .step-head{padding:16px 16px;gap:10px}
+  .step-body{padding:16px}
+  .step-title p{font-size:12px}
+  .num{width:26px;height:26px;border-radius:9px;font-size:13px}
+}
+
+/* ---------- form ---------- */
+.field{display:flex;flex-direction:column;gap:7px;min-width:0}
+.field > label,.opt-label{font-size:12.5px;font-weight:700;color:var(--ink-2);letter-spacing:-.01em}
+.label-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.mini-hint{font-size:11.5px;color:var(--faint);font-weight:600}
+.input,.select,.textarea{
+  width:100%;border:1px solid var(--line);background:var(--white);border-radius:var(--r-sm);
+  padding:11px 13px;font-size:14.5px;letter-spacing:-.01em;transition:border-color .15s, box-shadow .15s;
+}
+.input:hover,.select:hover,.textarea:hover{border-color:#D6D8E8}
+.input:focus,.select:focus,.textarea:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px rgba(91,75,224,.13)}
+.input::placeholder,.textarea::placeholder{color:#A6AABA}
+.select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236B7080' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center;padding-right:34px;cursor:pointer}
+.textarea{resize:vertical;min-height:190px;line-height:1.7;font-size:15px;letter-spacing:-.005em}
+.input-wrap{position:relative;display:flex;align-items:center}
+.input-wrap .input{padding-right:46px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px;letter-spacing:0}
+.icon-btn{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:34px;height:34px;display:grid;place-items:center;border:0;background:transparent;border-radius:9px;color:var(--faint)}
+.icon-btn:hover{background:#F2F3F8;color:var(--ink-2)}
+.icon-btn svg{width:18px;height:18px}
+.hint{margin:10px 0 0;font-size:12px;color:var(--faint);letter-spacing:-.01em;line-height:1.55}
+.status-line{margin:9px 0 0;font-size:12.5px;font-weight:600;letter-spacing:-.01em;min-height:0}
+.status-line.ok{color:var(--ok)} .status-line.err{color:var(--err)} .status-line.warn{color:var(--warn)}
+
+/* ---------- buttons ---------- */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  border:1px solid transparent;border-radius:var(--r-sm);padding:0 16px;height:44px;
+  font-size:14px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;
+  transition:transform .08s, background .15s, border-color .15s, box-shadow .15s;
+}
+.btn:active{transform:translateY(1px)}
+.btn svg{width:17px;height:17px;flex:none}
+.btn.primary{background:var(--brand);color:#fff;box-shadow:0 6px 16px -8px rgba(91,75,224,.9)}
+.btn.primary:hover{background:var(--brand-600);text-decoration:none}
+.btn.primary:disabled{background:#C9C4F0;box-shadow:none;cursor:not-allowed;transform:none}
+.btn.ghost{background:var(--white);border-color:var(--line);color:var(--ink-2)}
+.btn.ghost:hover{background:#FAFAFE;border-color:#D6D8E8;text-decoration:none}
+.btn.subtle{background:var(--brand-soft);color:var(--brand)}
+.btn.subtle:hover{background:#E6E0FF;text-decoration:none}
+.btn.link{background:transparent;color:var(--brand);padding:0 6px;height:36px;font-size:13px}
+.btn.link:hover{text-decoration:underline}
+.btn.tiny{height:34px;padding:0 11px;font-size:12.5px;border-radius:10px;font-weight:700}
+.btn.lg{height:50px;padding:0 22px;font-size:15px;border-radius:14px}
+.btn.xl{height:56px;padding:0 28px;font-size:16.5px;border-radius:16px;width:100%}
+.btn .spin{width:16px;height:16px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.row-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
+.key-row{display:grid;grid-template-columns:1fr 190px;gap:12px}
+@media(max-width:640px){ .key-row{grid-template-columns:1fr} }
+
+/* ---------- key compact ---------- */
+.key-compact{display:flex;align-items:center;gap:10px;padding:15px 22px;flex-wrap:wrap}
+.badge{font-size:11.5px;font-weight:800;padding:4px 9px;border-radius:999px;letter-spacing:-.01em}
+.badge.ok{background:var(--ok-soft);color:var(--ok)}
+.masked{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;color:var(--muted);background:#F6F7FB;border:1px solid var(--line-2);padding:3px 8px;border-radius:7px}
+.model-tag{font-size:11.5px;font-weight:700;color:var(--brand);background:var(--brand-soft);padding:4px 9px;border-radius:999px}
+.key-compact .spacer{flex:1}
+
+/* ---------- dropzone ---------- */
+.drop{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  border:2px dashed #D9DAEB;border-radius:18px;background:#FBFAFF;
+  padding:30px 20px;text-align:center;cursor:pointer;transition:border-color .15s, background .15s, transform .1s;
+}
+.drop:hover{border-color:#BDB7EE;background:#F8F6FF}
+.drop.drag{border-color:var(--brand);background:var(--brand-soft);transform:scale(1.005)}
+.drop-ico{width:44px;height:44px;border-radius:14px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;margin-bottom:4px}
+.drop-ico svg{width:23px;height:23px}
+.drop-title{margin:0;font-size:14.5px;font-weight:750;letter-spacing:-.02em}
+.drop-sub{margin:0 0 10px;font-size:12px;color:var(--faint);letter-spacing:-.01em}
+.drop .btn{pointer-events:none}
+.file-hint{display:flex;align-items:center;gap:6px;margin:10px 0 0;font-size:11.5px;color:var(--faint);justify-content:center}
+kbd{font-family:inherit;font-size:11px;font-weight:700;background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 5px;color:var(--ink-2)}
+
+/* ---------- thumbs ---------- */
+.thumbs-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:16px 0 9px;min-height:30px}
+.thumbs-head .meta{font-size:12.5px;font-weight:700;color:var(--ink-2);letter-spacing:-.01em}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:10px}
+.thumbs:empty{display:none}
+.thumb{position:relative;border-radius:11px;overflow:hidden;border:1px solid var(--line);background:#F6F7FB;aspect-ratio:3/4}
+.thumb img{width:100%;height:100%;object-fit:cover;object-position:top center}
+.thumb .idx{position:absolute;left:5px;top:5px;min-width:19px;height:19px;padding:0 5px;border-radius:6px;background:rgba(20,22,31,.72);color:#fff;font-size:10.5px;font-weight:800;display:grid;place-items:center;backdrop-filter:blur(4px)}
+.thumb .tag{position:absolute;left:0;right:0;bottom:0;padding:12px 5px 4px;font-size:9.5px;font-weight:700;color:#fff;text-align:center;background:linear-gradient(transparent,rgba(20,22,31,.72));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thumb .del{position:absolute;right:4px;top:4px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(20,22,31,.72);color:#fff;font-size:14px;line-height:1;display:grid;place-items:center;backdrop-filter:blur(4px)}
+.thumb .del:hover{background:var(--err)}
+.thumb .mv{position:absolute;bottom:4px;right:4px;display:flex;gap:3px}
+.thumb .mv button{width:20px;height:20px;border-radius:6px;border:0;background:rgba(255,255,255,.9);color:var(--ink);font-size:12px;line-height:1;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.thumb .mv button:disabled{opacity:.3;cursor:default}
+.thumb.working{display:grid;place-items:center;color:var(--brand);font-size:11px;font-weight:700}
+
+.extract{margin-top:18px;display:flex;flex-direction:column;gap:12px}
+.extract-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.progress{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--muted);font-weight:600;flex:1;min-width:180px}
+.bar{flex:1;height:6px;border-radius:999px;background:#EEEEF6;overflow:hidden;min-width:80px}
+.bar i{display:block;height:100%;width:0;background:var(--brand);border-radius:999px;transition:width .35s ease}
+
+/* ---------- editor / preview ---------- */
+.editor-grid{display:grid;grid-template-columns:1.02fr 1fr;gap:22px;align-items:start}
+@media(max-width:900px){ .editor-grid{grid-template-columns:1fr;gap:18px} }
+.editor{min-width:0}
+.editor .field+.field{margin-top:14px}
+.fmt-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.fmt-row .btn{background:#F5F6FB;border-color:var(--line-2);color:var(--ink-2)}
+.fmt-row .btn:hover{background:var(--brand-soft);color:var(--brand);border-color:#E0DBFF}
+@media(max-width:480px){ .fmt-row{display:grid;grid-template-columns:1fr 1fr} .fmt-row .btn{width:100%} }
+@media(max-width:600px){
+  .input,.select,.textarea{font-size:16px}
+  .input-wrap .input{font-size:16px}
+}
+.stats{margin:12px 0 0;font-size:12px;color:var(--faint);font-weight:600}
+.preview{min-width:0}
+.preview-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
+.preview-head h3{margin:0;font-size:13px;font-weight:800;letter-spacing:-.01em}
+.preview-head span{font-size:11.5px;font-weight:700;color:var(--muted);background:#F2F3F8;border-radius:999px;padding:3px 9px}
+.slides{display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));gap:14px}
+.slide{
+  position:relative;margin:0;border-radius:12px;overflow:hidden;border:1px solid rgba(20,22,31,.1);
+  box-shadow:0 2px 8px -4px rgba(20,22,31,.35);aspect-ratio:16/9;background:#111;
+}
+.slide[data-ratio="4:3"]{aspect-ratio:4/3}
+.slide-bg{position:absolute;inset:0;background-size:cover;background-position:center}
+.slide-dim{position:absolute;inset:0}
+.slide-inner{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:8% 6%;overflow:hidden}
+.slide[data-ratio="4:3"] .slide-inner{padding:6% 6%}
+.slide-text{
+  margin:0;white-space:pre-line;word-break:break-word;overflow-wrap:anywhere;
+  font-size:var(--fs,15px);line-height:1.2;letter-spacing:-.01em;
+}
+.slide-num{position:absolute;left:6px;top:6px;font-size:9.5px;font-weight:800;color:#fff;background:rgba(0,0,0,.42);padding:1px 6px;border-radius:5px;backdrop-filter:blur(4px)}
+.slide-kind{position:absolute;right:6px;top:6px;font-size:9px;font-weight:800;letter-spacing:.02em;padding:1px 6px;border-radius:5px;background:rgba(255,255,255,.18);color:#fff;backdrop-filter:blur(4px)}
+.slide.empty .slide-inner{display:grid;place-items:center;color:rgba(255,255,255,.5);font-size:11px}
+.slides-empty{
+  border:1.5px dashed #DDDEEC;border-radius:14px;padding:34px 18px;text-align:center;
+  color:var(--faint);font-size:12.5px;line-height:1.6;background:#FCFCFF;grid-column:1/-1;
+}
+.slides-empty b{display:block;color:var(--ink-2);font-size:13.5px;margin-bottom:2px}
+@media(max-width:760px){
+  .slides{
+    display:flex;gap:10px;overflow-x:auto;padding-bottom:8px;
+    scroll-snap-type:x mandatory;scrollbar-width:thin;
+    margin:0 -16px;padding-left:16px;padding-right:16px;
+  }
+  .slide{flex:0 0 74%;scroll-snap-align:start}
+  .slides-empty{flex:1 0 100%}
+}
+
+/* ---------- style options ---------- */
+.opt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:16px}
+.opt{display:flex;flex-direction:column;gap:7px;min-width:0}
+.seg{display:inline-flex;padding:3px;background:#F3F4FA;border:1px solid var(--line-2);border-radius:12px;gap:2px}
+.seg button{
+  flex:1;border:0;background:transparent;border-radius:9px;height:34px;padding:0 10px;
+  font-size:13px;font-weight:700;color:var(--muted);letter-spacing:-.01em;transition:background .15s,color .15s,box-shadow .15s;
+  white-space:nowrap;
+}
+.seg button:hover{color:var(--ink-2)}
+.seg button[aria-pressed="true"]{background:#fff;color:var(--brand);box-shadow:0 1px 3px rgba(20,22,31,.12)}
+.themes{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:2px 0 18px}
+@media(max-width:640px){ .themes{grid-template-columns:repeat(2,1fr)} }
+.theme{
+  position:relative;border:1.5px solid var(--line);border-radius:14px;padding:9px;background:#fff;
+  display:flex;flex-direction:column;gap:8px;text-align:left;transition:border-color .15s, box-shadow .15s, transform .1s;
+}
+.theme:hover{border-color:#CFCBEF;transform:translateY(-1px)}
+.theme[aria-pressed="true"]{border-color:var(--brand);box-shadow:0 0 0 3px rgba(91,75,224,.12)}
+.theme-swatch{height:46px;border-radius:9px;display:grid;place-items:center;font-size:10px;font-weight:800;letter-spacing:.04em;border:1px solid rgba(20,22,31,.08);overflow:hidden}
+.theme-name{font-size:11.5px;font-weight:750;color:var(--ink-2);letter-spacing:-.02em;line-height:1.3}
+.theme .check{position:absolute;right:7px;top:7px;width:16px;height:16px;border-radius:50%;background:var(--brand);color:#fff;display:none;place-items:center;font-size:10px;box-shadow:0 0 0 2px #fff}
+.theme[aria-pressed="true"] .check{display:grid}
+.color-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:400px){ .color-row{grid-template-columns:1fr} }
+.color-field{display:flex;align-items:center;gap:9px;border:1px solid var(--line);border-radius:var(--r-sm);padding:7px 9px;background:#fff}
+.color-field input[type=color]{width:34px;height:34px;border:0;border-radius:9px;background:transparent;padding:0;cursor:pointer}
+.color-field input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+.color-field input[type=color]::-webkit-color-swatch{border:1px solid rgba(0,0,0,.12);border-radius:8px}
+.color-field .cf-text{display:flex;flex-direction:column;min-width:0}
+.color-field .cf-text b{font-size:11.5px;font-weight:700;color:var(--ink-2)}
+.color-field .cf-text span{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--faint);text-transform:uppercase}
+.bgimg-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.bgimg-name{font-size:12px;color:var(--muted);font-weight:600;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dim-wrap{display:flex;align-items:center;gap:10px;flex:1;min-width:180px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:22px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:999px;background:#E9EAF3}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6px;border-radius:50%;background:#fff;border:2px solid var(--brand);box-shadow:0 1px 4px rgba(20,22,31,.2)}
+input[type=range]::-moz-range-track{height:6px;border-radius:999px;background:#E9EAF3}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid var(--brand)}
+.switches{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+@media(max-width:640px){ .switches{grid-template-columns:1fr} }
+.switch{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  border:1px solid var(--line);border-radius:var(--r-sm);padding:11px 13px;background:#fff;cursor:pointer;
+}
+.switch:hover{border-color:#D6D8E8}
+.switch .sw-text{display:flex;flex-direction:column;gap:1px;min-width:0}
+.switch b{font-size:13px;font-weight:700;letter-spacing:-.01em}
+.switch small{font-size:11.5px;color:var(--faint);letter-spacing:-.01em}
+.switch input{position:absolute;opacity:0;pointer-events:none}
+.switch .track{flex:none;width:40px;height:23px;border-radius:999px;background:#DEE0EC;position:relative;transition:background .18s}
+.switch .track::after{content:"";position:absolute;left:2px;top:2px;width:19px;height:19px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(20,22,31,.25);transition:transform .18s}
+.switch input:checked + .track{background:var(--brand)}
+.switch input:checked + .track::after{transform:translateX(17px)}
+.switch input:focus-visible + .track{outline:3px solid rgba(91,75,224,.35);outline-offset:2px}
+
+/* ---------- download ---------- */
+.download{margin-top:20px;padding-top:18px;border-top:1px solid var(--line-2);display:flex;flex-direction:column;gap:9px}
+.download-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;color:var(--faint);flex-wrap:wrap}
+.download-meta b{color:var(--ink-2);font-weight:700}
+.file-name{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;background:#F6F7FB;border:1px solid var(--line-2);border-radius:7px;padding:2px 7px;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- footer / toast ---------- */
+footer{padding:34px 0 48px;text-align:center;color:var(--faint);font-size:12px;line-height:1.7}
+footer .tiny{font-size:11.5px;margin-top:2px}
+.linklike{border:0;background:none;color:var(--faint);font-size:inherit;padding:0;text-decoration:underline;text-underline-offset:2px}
+.linklike:hover{color:var(--ink-2)}
+.toast{
+  position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,14px);
+  background:#14161F;color:#fff;font-size:13px;font-weight:600;letter-spacing:-.01em;
+  padding:11px 18px;border-radius:999px;box-shadow:0 12px 30px -10px rgba(0,0,0,.5);
+  opacity:0;pointer-events:none;transition:opacity .2s, transform .2s;z-index:100;max-width:calc(100vw - 40px);text-align:center;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.err{background:#8F1D33}
+.toast.ok{background:#0B6E4E}
+@media(prefers-reduced-motion:reduce){ *{animation:none!important;transition:none!important} }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="./">
+      <img src="icon-192.png" width="30" height="30" alt="">
+      <b>가사 PPT</b>
+      <span>lyric-ppt</span>
+    </a>
+    <div class="nav-meta"><i class="dot" aria-hidden="true"></i>서버 없이 브라우저에서만</div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <p class="eyebrow">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      악보 → 가사 슬라이드
+    </p>
+    <h1>악보 사진 넣으면<br><em>가사 PPT</em>가 나와요</h1>
+    <p class="lede">사진이나 PDF를 올리면 AI가 가사만 골라 읽고, <br>무대에 바로 띄울 수 있는 <b>.pptx</b>로 만들어 줘요.</p>
+    <ul class="chips">
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>오선지·코드는 무시</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>PDF 여러 쪽 한 번에</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>키는 내 기기에만</li>
+    </ul>
+  </section>
+
+  <div class="steps">
+
+    <!-- STEP 1 : API KEY -->
+    <section class="card" id="step1" aria-labelledby="s1t">
+      <div class="step-head">
+        <span class="num" aria-hidden="true">1</span>
+        <div class="step-title">
+          <h2 id="s1t">Gemini API 키</h2>
+          <p>한 번만 넣으면 다음부터 자동 연결돼요.</p>
+        </div>
+        <span class="pill" id="keyPill">연결 안 됨</span>
+      </div>
+
+      <div class="step-body" id="keyBody">
+        <div class="key-row">
+          <div class="field">
+            <label for="apiKey">API 키</label>
+            <div class="input-wrap">
+              <input class="input" id="apiKey" type="password" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AIza…">
+              <button class="icon-btn" id="toggleKey" type="button" aria-label="키 보이기" aria-pressed="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="modelSel">모델</label>
+            <select class="select" id="modelSel">
+              <option value="gemini-2.5-flash">gemini-2.5-flash (추천)</option>
+              <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+              <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (가장 빠름)</option>
+              <option value="gemini-2.5-pro">gemini-2.5-pro (정확·느림)</option>
+            </select>
+          </div>
+        </div>
+        <div class="row-actions">
+          <button class="btn primary" id="saveKey" type="button">저장</button>
+          <button class="btn ghost" id="testKey" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8Z"/></svg>
+            키 테스트
+          </button>
+          <a class="btn link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">키 발급받기 ↗</a>
+        </div>
+        <p class="status-line" id="keyStatus" role="status" aria-live="polite"></p>
+        <p class="hint">키는 이 브라우저(localStorage)에만 저장되고, 인식 요청은 구글 Gemini API로 바로 갑니다. 중간 서버는 없어요.</p>
+      </div>
+
+      <div class="key-compact" id="keyCompact" hidden>
+        <span class="badge ok">연결됨</span>
+        <span class="masked" id="keyMasked">AIza••••</span>
+        <span class="model-tag" id="modelTag">gemini-2.5-flash</span>
+        <span class="spacer"></span>
+        <button class="btn tiny ghost" id="editKey" type="button">키 변경</button>
+      </div>
+    </section>
+
+    <!-- STEP 2 : UPLOAD -->
+    <section class="card" id="step2" aria-labelledby="s2t">
+      <div class="step-head">
+        <span class="num" aria-hidden="true">2</span>
+        <div class="step-title">
+          <h2 id="s2t">악보 올리기</h2>
+          <p>사진 여러 장이나 PDF 한 파일, 둘 다 괜찮아요.</p>
+        </div>
+        <span class="pill" id="pagesPill">0쪽</span>
+      </div>
+      <div class="step-body">
+        <div class="drop" id="drop" role="button" tabindex="0" aria-label="악보 사진 또는 PDF 선택">
+          <span class="drop-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+          </span>
+          <p class="drop-title">악보 사진이나 PDF를 여기로</p>
+          <p class="drop-sub">JPG · PNG · WEBP · PDF · 여러 장 가능</p>
+          <span class="btn subtle tiny">파일 선택</span>
+        </div>
+        <input type="file" id="fileInput" accept="image/*,application/pdf" multiple hidden>
+        <p class="file-hint">끌어다 놓기 · <kbd>Ctrl</kbd>+<kbd>V</kbd> 붙여넣기 · 아이폰은 <b>사진 선택</b></p>
+
+        <div class="thumbs-head" id="thumbsHead" hidden>
+          <span class="meta" id="pagesMeta"></span>
+          <button class="btn tiny ghost" id="clearAll" type="button">모두 지우기</button>
+        </div>
+        <div class="thumbs" id="thumbs"></div>
+
+        <div class="extract">
+          <div class="extract-row">
+            <button class="btn primary lg" id="extractBtn" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3"/><path d="M12 18v3"/><path d="M3 12h3"/><path d="M18 12h3"/><path d="m5.6 5.6 2.1 2.1"/><path d="m16.3 16.3 2.1 2.1"/><path d="m18.4 5.6-2.1 2.1"/><path d="m7.7 16.3-2.1 2.1"/><circle cx="12" cy="12" r="3.2"/></svg>
+              AI로 가사 추출하기
+            </button>
+            <div class="progress" id="progress" hidden>
+              <div class="bar"><i id="barFill"></i></div>
+              <span id="progressText">0 / 0쪽</span>
+            </div>
+          </div>
+          <p class="status-line" id="extractStatus" role="status" aria-live="polite"></p>
+          <p class="hint">여러 쪽이면 순서대로 읽어 이어 붙여요. 순서는 썸네일의 화살표로 바꿀 수 있어요.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 3 : EDITOR -->
+    <section class="card" id="step3" aria-labelledby="s3t">
+      <div class="step-head">
+        <span class="num" aria-hidden="true">3</span>
+        <div class="step-title">
+          <h2 id="s3t">가사 다듬기</h2>
+          <p>AI가 읽은 가사를 고치고 슬라이드 모양을 확인하세요.</p>
+        </div>
+        <span class="pill" id="slidePill">슬라이드 0장</span>
+      </div>
+      <div class="step-body">
+        <div class="editor-grid">
+          <div class="editor">
+            <div class="field">
+              <label for="songTitle">곡 제목</label>
+              <input class="input" id="songTitle" type="text" placeholder="예: 주 은혜임을" autocomplete="off">
+            </div>
+            <div class="field">
+              <div class="label-row">
+                <label for="lyrics">가사</label>
+                <span class="mini-hint">빈 줄 = 슬라이드 구분</span>
+              </div>
+              <textarea class="textarea" id="lyrics" spellcheck="false" placeholder="여기에 가사를 넣거나, 위에서 AI로 추출하세요.&#10;&#10;빈 줄을 넣으면 그 자리에서 슬라이드가 나뉘어요."></textarea>
+              <div class="fmt-row">
+                <button class="btn tiny" data-group="2" type="button">2줄씩 나누기</button>
+                <button class="btn tiny" data-group="3" type="button">3줄씩 나누기</button>
+                <button class="btn tiny" data-group="4" type="button">4줄씩 나누기</button>
+                <button class="btn tiny" id="tidyBtn" type="button">빈 줄 정리</button>
+              </div>
+            </div>
+            <p class="stats" id="editorStats">가사 0줄 · 슬라이드 0장</p>
+          </div>
+
+          <div class="preview">
+            <div class="preview-head">
+              <h3>슬라이드 미리보기</h3>
+              <span id="previewRatio">16:9</span>
+            </div>
+            <div class="slides" id="slides"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 4 : STYLE & DOWNLOAD -->
+    <section class="card" id="step4" aria-labelledby="s4t">
+      <div class="step-head">
+        <span class="num" aria-hidden="true">4</span>
+        <div class="step-title">
+          <h2 id="s4t">디자인 &amp; 내려받기</h2>
+          <p>분위기에 맞게 바꾸고 PPTX로 저장하세요.</p>
+        </div>
+        <span class="pill" id="ratioPill">16:9</span>
+      </div>
+      <div class="step-body">
+
+        <div class="opt-grid">
+          <div class="opt">
+            <span class="opt-label" id="ratioLabel">화면 비율</span>
+            <div class="seg" id="ratioSeg" role="group" aria-labelledby="ratioLabel">
+              <button type="button" data-ratio="16:9" aria-pressed="true">16:9</button>
+              <button type="button" data-ratio="4:3" aria-pressed="false">4:3</button>
+            </div>
+          </div>
+          <div class="opt">
+            <span class="opt-label" id="sizeLabel">글자 크기</span>
+            <div class="seg" id="sizeSeg" role="group" aria-labelledby="sizeLabel">
+              <button type="button" data-size="28" aria-pressed="false">28</button>
+              <button type="button" data-size="36" aria-pressed="false">36</button>
+              <button type="button" data-size="44" aria-pressed="true">44</button>
+              <button type="button" data-size="52" aria-pressed="false">52</button>
+            </div>
+          </div>
+          <div class="opt">
+            <span class="opt-label" id="alignLabel">정렬</span>
+            <div class="seg" id="alignSeg" role="group" aria-labelledby="alignLabel">
+              <button type="button" data-align="center" aria-pressed="true">가운데</button>
+              <button type="button" data-align="left" aria-pressed="false">왼쪽</button>
+            </div>
+          </div>
+          <div class="opt">
+            <label class="opt-label" for="fontSel">글꼴</label>
+            <select class="select" id="fontSel">
+              <option value="맑은 고딕">맑은 고딕 (기본)</option>
+              <option value="Apple SD Gothic Neo">Apple SD Gothic Neo</option>
+              <option value="Noto Sans KR">Noto Sans KR</option>
+              <option value="굴림">굴림</option>
+              <option value="돋움">돋움</option>
+              <option value="바탕">바탕</option>
+              <option value="Arial">Arial</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="themes" id="themes" role="group" aria-label="테마"></div>
+
+        <div class="opt-grid">
+          <div class="opt">
+            <span class="opt-label">배경색 / 글자색</span>
+            <div class="color-row">
+              <label class="color-field">
+                <input type="color" id="bgColor" value="#0E0F13">
+                <span class="cf-text"><b>배경</b><span id="bgHex">#0E0F13</span></span>
+              </label>
+              <label class="color-field">
+                <input type="color" id="fgColor" value="#FFFFFF">
+                <span class="cf-text"><b>글자</b><span id="fgHex">#FFFFFF</span></span>
+              </label>
+            </div>
+          </div>
+          <div class="opt">
+            <span class="opt-label">배경 이미지 (선택)</span>
+            <div class="bgimg-row">
+              <button class="btn tiny ghost" id="bgImgBtn" type="button">이미지 선택</button>
+              <input type="file" id="bgImgInput" accept="image/*" hidden>
+              <span class="bgimg-name" id="bgImgName">없음</span>
+              <button class="btn tiny ghost" id="bgImgClear" type="button" hidden>지우기</button>
+            </div>
+            <div class="dim-wrap" id="dimWrap" hidden>
+              <span class="mini-hint">어둡게</span>
+              <input type="range" id="dimRange" min="0" max="80" step="5" value="35" aria-label="배경 이미지 어둡게">
+              <span class="mini-hint" id="dimVal">35%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="switches">
+          <label class="switch">
+            <span class="sw-text"><b>굵게</b><small>가사를 두껍게</small></span>
+            <input type="checkbox" id="boldSw">
+            <span class="track" aria-hidden="true"></span>
+          </label>
+          <label class="switch">
+            <span class="sw-text"><b>글자 그림자</b><small>밝은 배경·사진 위에서 잘 보이게</small></span>
+            <input type="checkbox" id="shadowSw" checked>
+            <span class="track" aria-hidden="true"></span>
+          </label>
+          <label class="switch">
+            <span class="sw-text"><b>첫 슬라이드에 제목</b><small>곡 제목 슬라이드를 앞에</small></span>
+            <input type="checkbox" id="titleSlideSw" checked>
+            <span class="track" aria-hidden="true"></span>
+          </label>
+          <label class="switch">
+            <span class="sw-text"><b>마지막 빈 슬라이드</b><small>끝난 뒤 빈 화면</small></span>
+            <input type="checkbox" id="blankSw" checked>
+            <span class="track" aria-hidden="true"></span>
+          </label>
+        </div>
+
+        <div class="download">
+          <button class="btn primary xl" id="downloadBtn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+            PPTX 다운로드
+          </button>
+          <div class="download-meta">
+            <span>저장될 파일 이름</span>
+            <span class="file-name" id="fileName">악보_가사.pptx</span>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><b>가사 PPT</b> · 악보 사진 → 가사만 → 슬라이드</p>
+    <p class="tiny">키와 설정은 이 기기에만 저장돼요. · <button class="linklike" id="resetBtn" type="button">저장된 설정 지우기</button></p>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<noscript><p style="text-align:center;padding:20px">이 사이트는 자바스크립트가 필요해요.</p></noscript>
+
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+<script>
+(function(){
+"use strict";
+
+/* ============================================================
+   기본 도구
+   ============================================================ */
+var $ = function(s, r){ return (r||document).querySelector(s); };
+var $$ = function(s, r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); };
+var API = "https://generativelanguage.googleapis.com/v1beta";
+var PDF_WORKER = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+
+var store = {
+  get: function(k, d){ try{ var v = localStorage.getItem(k); return v === null ? d : v; }catch(e){ return d; } },
+  set: function(k, v){ try{ localStorage.setItem(k, v); }catch(e){} },
+  del: function(k){ try{ localStorage.removeItem(k); }catch(e){} }
+};
+
+var toastTimer = null;
+function toast(msg, kind){
+  var el = $("#toast");
+  el.textContent = msg;
+  el.className = "toast show" + (kind ? " " + kind : "");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.className = "toast"; }, 3800);
+}
+function uid(){ return Math.random().toString(36).slice(2, 9); }
+function debounce(fn, ms){
+  var t; return function(){ var a = arguments, c = this; clearTimeout(t); t = setTimeout(function(){ fn.apply(c, a); }, ms); };
+}
+function flash(el){
+  el.classList.remove("flash");
+  void el.offsetWidth;
+  el.classList.add("flash");
+  setTimeout(function(){ el.classList.remove("flash"); }, 1500);
+}
+
+/* ============================================================
+   상태
+   ============================================================ */
+var apiKey = store.get("lp_gemini_key", "");
+var model = store.get("lp_gemini_model", "gemini-2.5-flash");
+
+var DEFAULTS = {
+  ratio: "16:9", theme: "midnight", bg: "#0E0F13", fg: "#FFFFFF",
+  fontSize: 44, align: "center", bold: false, shadow: true,
+  font: "맑은 고딕", showTitle: true, blankEnd: true, dim: 35
+};
+var settings = Object.assign({}, DEFAULTS);
+(function loadSettings(){
+  try{
+    var raw = store.get("lp_style", "");
+    if(raw){ var o = JSON.parse(raw); if(o && typeof o === "object") Object.assign(settings, o); }
+  }catch(e){}
+})();
+var bgImage = null;            // { data:"image/jpeg;base64,...", name:"..." }
+var pages = [];                // { id, kind, name, page, data, thumb, mime }
+var busy = { extract: false, pdf: false };
+
+var THEMES = [
+  { id:"midnight", name:"어두운 예배·무대", bg:"#0E0F13", fg:"#FFFFFF" },
+  { id:"navy",     name:"깊은 네이비",   bg:"#0B1B3A", fg:"#F2F6FF" },
+  { id:"cream",    name:"따뜻한 크림",   bg:"#FBF3E4", fg:"#2B2318" },
+  { id:"forest",   name:"포레스트 그린", bg:"#0F2E23", fg:"#EAF6EE" }
+];
+
+/* ============================================================
+   STEP 1 — API 키
+   ============================================================ */
+var keyBody = $("#keyBody"), keyCompact = $("#keyCompact");
+var keyInput = $("#apiKey"), modelSel = $("#modelSel");
+var keyStatus = $("#keyStatus"), keyPill = $("#keyPill");
+
+modelSel.value = model;
+keyInput.value = apiKey;
+
+function maskKey(k){
+  if(!k) return "";
+  if(k.length <= 10) return k.slice(0, 3) + "•••";
+  return k.slice(0, 6) + "••••••••" + k.slice(-4);
+}
+function setKeyStatus(msg, kind){
+  keyStatus.textContent = msg || "";
+  keyStatus.className = "status-line" + (kind ? " " + kind : "");
+}
+function renderKeyUI(){
+  var has = !!apiKey;
+  keyCompact.hidden = !has;
+  keyBody.hidden = has;
+  keyPill.textContent = has ? "연결됨" : "연결 안 됨";
+  keyPill.className = "pill" + (has ? " ok" : "");
+  if(has){
+    $("#keyMasked").textContent = maskKey(apiKey);
+    $("#modelTag").textContent = model;
+  }
+}
+renderKeyUI();
+
+$("#toggleKey").addEventListener("click", function(){
+  var showing = keyInput.type === "text";
+  keyInput.type = showing ? "password" : "text";
+  this.setAttribute("aria-pressed", String(!showing));
+  this.setAttribute("aria-label", showing ? "키 보이기" : "키 숨기기");
+});
+
+function saveKey(silent){
+  var v = keyInput.value.trim().replace(/^["']|["']$/g, "");
+  if(!v){ setKeyStatus("키를 입력해 주세요.", "err"); keyInput.focus(); return false; }
+  if(v.length < 20 || v.indexOf(" ") >= 0){
+    setKeyStatus("키 형식이 조금 이상해요. AIza로 시작하는 긴 문자열이에요.", "err");
+    keyInput.focus();
+    return false;
+  }
+  apiKey = v;
+  model = modelSel.value;
+  store.set("lp_gemini_key", apiKey);
+  store.set("lp_gemini_model", model);
+  renderKeyUI();
+  if(!silent) toast("키를 저장했어요. 이제 악보를 올려 보세요.", "ok");
+  return true;
+}
+
+$("#saveKey").addEventListener("click", function(){ saveKey(false); });
+modelSel.addEventListener("change", function(){
+  model = modelSel.value;
+  store.set("lp_gemini_model", model);
+  $("#modelTag").textContent = model;
+});
+$("#editKey").addEventListener("click", function(){
+  keyBody.hidden = false;
+  keyCompact.hidden = true;
+  keyInput.value = apiKey;
+  keyInput.focus();
+});
+keyInput.addEventListener("keydown", function(e){
+  if(e.key === "Enter"){ e.preventDefault(); saveKey(false); }
+});
+
+function apiErrorText(status, body){
+  var detail = "";
+  try{
+    var j = JSON.parse(body);
+    detail = (j.error && j.error.message) || "";
+  }catch(e){ detail = (body || "").slice(0, 160); }
+  if(status === 400 && /API key not valid|API_KEY_INVALID/i.test(detail)) return "키가 유효하지 않아요. 복사가 잘 됐는지 확인해 주세요.";
+  if(status === 400) return "요청이 거부됐어요. " + (detail || "키 형식을 확인해 주세요.");
+  if(status === 403) return "이 키로는 사용할 수 없어요. 키 제한이나 API 사용 설정을 확인해 주세요.";
+  if(status === 404) return "모델을 찾을 수 없어요. 다른 모델을 골라 보세요.";
+  if(status === 429) return "무료 사용량을 다 썼어요. 잠시 뒤에 다시 하거나 다른 모델로 해 보세요.";
+  if(status >= 500) return "구글 서버가 잠시 불안정해요. 조금 뒤에 다시 시도해 주세요.";
+  return "요청에 실패했어요" + (detail ? " (" + detail + ")" : " (" + status + ")");
+}
+
+async function testKey(){
+  var key = keyInput.value.trim() || apiKey;
+  if(!key){ setKeyStatus("키를 먼저 입력해 주세요.", "err"); keyInput.focus(); return; }
+  var btn = $("#testKey");
+  btn.disabled = true;
+  setKeyStatus("키를 확인하는 중…");
+  try{
+    var res = await fetch(API + "/models?pageSize=1000", { headers: { "x-goog-api-key": key } });
+    if(!res.ok){
+      var body = await res.text();
+      setKeyStatus(apiErrorText(res.status, body), "err");
+      return;
+    }
+    var data = await res.json();
+    var names = (data.models || []).map(function(m){ return String(m.name || "").replace(/^models\//, ""); });
+    var want = modelSel.value;
+    var exact = names.indexOf(want) >= 0;
+    if(exact){
+      setKeyStatus("키가 정상이에요. " + want + " 모델을 쓸 수 있어요.", "ok");
+      saveKey(true);
+      toast("연결됐어요!", "ok");
+    }else{
+      var near = names.filter(function(n){ return n.indexOf("gemini") === 0 && /flash|pro/.test(n) && n.indexOf("vision") < 0; }).slice(0, 3);
+      setKeyStatus("키는 정상인데 " + want + " 모델이 목록에 없어요." + (near.length ? " 쓸 수 있는 모델: " + near.join(", ") : ""), "warn");
+      saveKey(true);
+    }
+  }catch(err){
+    setKeyStatus("네트워크에 연결하지 못했어요. 인터넷을 확인해 주세요.", "err");
+  }finally{
+    btn.disabled = false;
+  }
+}
+$("#testKey").addEventListener("click", testKey);
+
+/* ============================================================
+   STEP 2 — 업로드 / PDF 변환
+   ============================================================ */
+var drop = $("#drop"), fileInput = $("#fileInput"), thumbs = $("#thumbs");
+var pagesPill = $("#pagesPill"), pagesMeta = $("#pagesMeta"), thumbsHead = $("#thumbsHead");
+var MAX_PAGES = 24;
+var MAX_SIDE = 2000;
+
+var pdfWorkerReady = false;
+function setupPdfWorker(){
+  if(pdfWorkerReady || !window.pdfjsLib) return;
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDF_WORKER;
+  pdfWorkerReady = true;
+}
+
+function fileToDataURL(file){
+  return new Promise(function(res, rej){
+    var fr = new FileReader();
+    fr.onload = function(){ res(fr.result); };
+    fr.onerror = function(){ rej(new Error("파일을 읽지 못했어요.")); };
+    fr.readAsDataURL(file);
+  });
+}
+function loadImage(src){
+  return new Promise(function(res, rej){
+    var img = new Image();
+    img.onload = function(){ res(img); };
+    img.onerror = function(){ rej(new Error("이미지를 열지 못했어요.")); };
+    img.src = src;
+  });
+}
+function canvasToThumb(canvas){
+  var max = 300;
+  var scale = Math.min(1, max / Math.max(canvas.width, canvas.height));
+  var c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(canvas.width * scale));
+  c.height = Math.max(1, Math.round(canvas.height * scale));
+  var ctx = c.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.drawImage(canvas, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.78);
+}
+
+async function addImageFile(file){
+  var url = await fileToDataURL(file);
+  var img = await loadImage(url);
+  var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+  if(!w || !h) throw new Error("이미지 크기를 알 수 없어요.");
+  var scale = Math.min(1, MAX_SIDE / Math.max(w, h));
+  var canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(w * scale));
+  canvas.height = Math.max(1, Math.round(h * scale));
+  var ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  pages.push({
+    id: uid(), kind: "img", name: file.name || "붙여넣은 사진",
+    page: 0, mime: "image/jpeg",
+    data: canvas.toDataURL("image/jpeg", 0.92),
+    thumb: canvasToThumb(canvas)
+  });
+}
+
+async function addPdfFile(file){
+  if(!window.pdfjsLib) throw new Error("PDF 기능을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.");
+  setupPdfWorker();
+  var buf = await file.arrayBuffer();
+  var pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+  var total = pdf.numPages;
+  var room = MAX_PAGES - pages.length;
+  var count = Math.min(total, Math.max(0, room));
+  for(var p = 1; p <= count; p++){
+    var page = await pdf.getPage(p);
+    var base = page.getViewport({ scale: 1 });
+    var scale = Math.min(3.4, MAX_SIDE / Math.max(base.width, base.height));
+    var vp = page.getViewport({ scale: scale });
+    var canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(vp.width));
+    canvas.height = Math.max(1, Math.round(vp.height));
+    var ctx = canvas.getContext("2d", { alpha: false });
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    pages.push({
+      id: uid(), kind: "pdf", name: file.name || "악보.pdf",
+      page: p, mime: "image/jpeg",
+      data: canvas.toDataURL("image/jpeg", 0.92),
+      thumb: canvasToThumb(canvas)
+    });
+    renderThumbs();
+    await new Promise(function(r){ setTimeout(r, 0); });
+  }
+  page = null;
+  if(total > count){
+    toast("한 번에 " + MAX_PAGES + "쪽까지만 담을 수 있어요. 나눠서 올려 주세요.", "err");
+  }
+}
+
+async function addFiles(list){
+  var files = Array.prototype.slice.call(list || []);
+  if(!files.length) return;
+  if(busy.pdf){ toast("아직 PDF를 변환하는 중이에요."); return; }
+  busy.pdf = true;
+  var okCount = 0, failed = [];
+  for(var i = 0; i < files.length; i++){
+    var f = files[i];
+    if(pages.length >= MAX_PAGES){ failed.push("쪽 수 초과"); break; }
+    var isPdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name || "");
+    var isImg = /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(f.name || "");
+    if(!isPdf && !isImg){ failed.push(f.name); continue; }
+    try{
+      if(isPdf) await addPdfFile(f); else await addImageFile(f);
+      okCount++;
+    }catch(err){
+      console.error(err);
+      failed.push((f.name || "파일") + " (" + (err.message || "오류") + ")");
+    }
+    renderThumbs();
+  }
+  busy.pdf = false;
+  renderThumbs();
+  if(failed.length) toast("일부 파일을 못 넣었어요: " + failed.slice(0, 2).join(", "), "err");
+  else if(okCount) toast(okCount + "개 파일을 넣었어요.", "ok");
+}
+
+function totalPages(){ return pages.length; }
+
+function renderThumbs(){
+  var n = pages.length;
+  pagesPill.textContent = n + "쪽";
+  pagesPill.className = "pill" + (n ? " brand" : "");
+  thumbsHead.hidden = n === 0;
+  if(n){
+    var pdfs = pages.filter(function(p){ return p.kind === "pdf"; }).length;
+    var imgs = n - pdfs;
+    var parts = [];
+    if(imgs) parts.push("사진 " + imgs + "장");
+    if(pdfs) parts.push("PDF " + pdfs + "쪽");
+    pagesMeta.textContent = parts.join(" · ") + " = " + n + "쪽";
+  }
+  var html = pages.map(function(p, i){
+    var tag = p.kind === "pdf" ? "PDF " + p.page + "쪽" : "사진";
+    return '<div class="thumb" data-id="' + p.id + '">' +
+      '<img src="' + p.thumb + '" alt="' + (i + 1) + '번째 악보" loading="lazy">' +
+      '<span class="idx">' + (i + 1) + '</span>' +
+      '<button class="del" type="button" aria-label="' + (i + 1) + '번째 악보 빼기">×</button>' +
+      '<span class="tag">' + tag + '</span>' +
+      '<span class="mv">' +
+        '<button type="button" data-mv="-1" aria-label="앞으로" ' + (i === 0 ? "disabled" : "") + '>‹</button>' +
+        '<button type="button" data-mv="1" aria-label="뒤로" ' + (i === n - 1 ? "disabled" : "") + '>›</button>' +
+      '</span>' +
+    '</div>';
+  }).join("");
+  thumbs.innerHTML = html;
+  $("#extractBtn").disabled = n === 0 || busy.extract;
+}
+
+thumbs.addEventListener("click", function(e){
+  var t = e.target.closest("button");
+  if(!t) return;
+  var item = e.target.closest(".thumb");
+  if(!item) return;
+  var id = item.getAttribute("data-id");
+  var idx = pages.findIndex(function(p){ return p.id === id; });
+  if(idx < 0) return;
+  if(t.classList.contains("del")){
+    pages.splice(idx, 1);
+    renderThumbs();
+  }else if(t.hasAttribute("data-mv")){
+    var dir = parseInt(t.getAttribute("data-mv"), 10);
+    var to = idx + dir;
+    if(to < 0 || to >= pages.length) return;
+    var tmp = pages[idx]; pages[idx] = pages[to]; pages[to] = tmp;
+    renderThumbs();
+  }
+});
+
+$("#clearAll").addEventListener("click", function(){
+  if(!pages.length) return;
+  pages = [];
+  renderThumbs();
+  $("#extractStatus").textContent = "";
+  toast("악보를 모두 비웠어요.");
+});
+
+drop.addEventListener("click", function(){ fileInput.click(); });
+drop.addEventListener("keydown", function(e){
+  if(e.key === "Enter" || e.key === " "){ e.preventDefault(); fileInput.click(); }
+});
+fileInput.addEventListener("change", function(){
+  addFiles(fileInput.files);
+  fileInput.value = "";
+});
+
+["dragenter", "dragover"].forEach(function(ev){
+  drop.addEventListener(ev, function(e){
+    e.preventDefault(); e.stopPropagation();
+    drop.classList.add("drag");
+  });
+});
+["dragleave", "dragend"].forEach(function(ev){
+  drop.addEventListener(ev, function(e){
+    e.preventDefault();
+    if(ev === "dragleave" && drop.contains(e.relatedTarget)) return;
+    drop.classList.remove("drag");
+  });
+});
+drop.addEventListener("drop", function(e){
+  e.preventDefault(); e.stopPropagation();
+  drop.classList.remove("drag");
+  if(e.dataTransfer && e.dataTransfer.files) addFiles(e.dataTransfer.files);
+});
+window.addEventListener("dragover", function(e){ e.preventDefault(); });
+window.addEventListener("drop", function(e){ e.preventDefault(); });
+
+document.addEventListener("paste", function(e){
+  if(!e.clipboardData) return;
+  var items = e.clipboardData.items || [];
+  var files = [];
+  for(var i = 0; i < items.length; i++){
+    if(items[i].kind === "file"){
+      var f = items[i].getAsFile();
+      if(f && /^image\//.test(f.type)) files.push(f);
+    }
+  }
+  if(files.length){
+    e.preventDefault();
+    addFiles(files);
+  }
+});
+
+/* ============================================================
+   Gemini 호출
+   ============================================================ */
+var EXTRACT_PROMPT = [
+  "너는 악보(sheet music) 이미지에서 '노래 가사'만 정확히 뽑아내는 전문가다.",
+  "아래 이미지들은 같은 곡의 악보 페이지들이고, 페이지 순서대로 주어졌다.",
+  "",
+  "[목표]",
+  "곡 제목(보이면)과, 실제로 노래하는 가사를 부르는 순서대로 뽑는다.",
+  "",
+  "[반드시 버린다 — 가사가 아님]",
+  "- 오선지, 음표, 쉼표, 셋잇단음표, 붙임줄·이음줄, 스타카토·악센트·페달 같은 모든 기호",
+  "- 코드 기호 (C, G, Am7, G/B, F#m7, Bb, N.C. 등) 와 코드 위 숫자",
+  "- 조표·박자표(4/4, 3/4, 6/8), 조성(Eb, C major), 템포·셈여림·주법 표시(Allegro, Andante, mf, p, cresc., rit., a tempo, legato, D.C., D.S., Fine, Segno, Coda)",
+  "- 마디 번호, 연습 번호, 리허설 마크, 페이지 번호, 머리글·꼬리글",
+  "- 작곡·작사·편곡자 이름, 저작권·출판사 문구, 악기 이름, 파트 표기(Lead, 1st, 2nd, Soprano, Alto, Tenor, Bass)",
+  "- 섹션 표시(Intro, Verse, Chorus, Bridge, 1절, 2절, 후렴 등)",
+  "",
+  "[지킬 것]",
+  "1. 가사는 악보에 인쇄된 줄 단위로, 노래하는 순서대로 한 줄씩 나눈다. 여러 줄을 마음대로 합치거나 한 줄을 임의로 쪼개지 않는다.",
+  "2. 음절이 띄어 쓰였거나 하이픈으로 끊겨 있으면 자연스럽게 붙인다. 예: '하 늘 의' → '하늘의', '하-늘-의' → '하늘의'. 단 실제 단어 사이의 띄어쓰기는 살린다.",
+  "3. 표기된 언어와 철자를 그대로 옮긴다. 번역·의역·맞춤법 교정·대소문자 변경 금지.",
+  "4. 반복 기호(D.C., D.S., To Coda)로 되돌아가 다시 부르는 부분은 이미 적은 가사를 또 쓰지 않는다. 같은 가사가 여러 번 인쇄돼 있어도 한 번만 남긴다.",
+  "5. 각 줄의 앞뒤 공백, 줄 번호, 불릿, 따옴표, 괄호 속 코드는 제거한다. 빈 줄은 넣지 않는다.",
+  "6. 알아볼 수 없는 부분은 추측해서 채우지 않고 건너뛴다. 없는 가사를 절대 만들어내지 않는다.",
+  "7. 페이지가 이어지는 경우, 앞 페이지 마지막 줄과 다음 페이지 첫 줄이 겹치면 중복을 제거한다.",
+  "",
+  "[출력]",
+  "설명이나 마크다운 없이 JSON만 출력한다.",
+  '{"title": "곡 제목 또는 빈 문자열", "lyrics": ["가사 첫째 줄", "가사 둘째 줄"]}'
+].join("\n");
+
+var RESPONSE_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    title: { type: "STRING" },
+    lyrics: { type: "ARRAY", items: { type: "STRING" } }
+  },
+  required: ["title", "lyrics"]
+};
+
+function extractStatus(msg, kind){
+  var el = $("#extractStatus");
+  el.textContent = msg || "";
+  el.className = "status-line" + (kind ? " " + kind : "");
+}
+
+async function geminiCall(parts, attempts){
+  attempts = attempts || 1;
+  var body = {
+    contents: [{ role: "user", parts: parts }],
+    generationConfig: {
+      temperature: 0.1,
+      maxOutputTokens: 8192,
+      responseMimeType: "application/json",
+      responseSchema: RESPONSE_SCHEMA
+    },
+    safetySettings: []
+  };
+  if(/^gemini-(2\.5|3)/.test(model)) body.generationConfig.thinkingConfig = { thinkingBudget: 0 };
+
+  var lastErr = null;
+  for(var a = 0; a < attempts; a++){
+    try{
+      var res = await fetch(API + "/models/" + encodeURIComponent(model) + ":generateContent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify(body)
+      });
+      if(!res.ok){
+        var txt = await res.text();
+        var e = new Error(apiErrorText(res.status, txt));
+        e.status = res.status;
+        if(res.status === 429 || res.status >= 500){
+          lastErr = e;
+          await new Promise(function(r){ setTimeout(r, 1200 * (a + 1)); });
+          continue;
+        }
+        throw e;
+      }
+      var data = await res.json();
+      var cand = (data.candidates || [])[0];
+      var text = ((cand && cand.content && cand.content.parts) || [])
+        .map(function(p){ return p.text || ""; }).join("").trim();
+      if(!text){
+        var why = cand && cand.finishReason;
+        if(why === "SAFETY" || why === "PROHIBITED_CONTENT") throw new Error("이 이미지가 안전 필터에 걸렸어요. 다른 사진으로 해 보세요.");
+        if(why === "MAX_TOKENS") throw new Error("가사가 너무 길어 잘렸어요. 페이지를 나눠서 시도해 주세요.");
+        throw new Error("가사를 읽지 못했어요. 악보가 흐리면 밝게 다시 찍어 주세요.");
+      }
+      return { text: text, finishReason: cand && cand.finishReason };
+    }catch(err){
+      if(err.status === 429 || (err.status && err.status >= 500)){ lastErr = err; continue; }
+      throw err;
+    }
+  }
+  throw lastErr || new Error("요청에 실패했어요.");
+}
+
+function parseLyrics(text){
+  var t = String(text || "").trim();
+  t = t.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "").trim();
+  var s = t.indexOf("{"), e = t.lastIndexOf("}");
+  if(s >= 0 && e > s) t = t.slice(s, e + 1);
+  var obj = null;
+  try{ obj = JSON.parse(t); }catch(err){ obj = null; }
+
+  var title = "", lines = [];
+  if(obj && typeof obj === "object"){
+    title = typeof obj.title === "string" ? obj.title : "";
+    var arr = Array.isArray(obj.lyrics) ? obj.lyrics : (Array.isArray(obj.lines) ? obj.lines : []);
+    lines = arr.map(function(v){ return String(v == null ? "" : v); });
+  }else{
+    // JSON이 깨졌을 때: TITLE: / 가사 줄 형태로 최대한 살린다
+    var rows = t.split(/\r?\n/);
+    rows.forEach(function(row){
+      var m = row.match(/^\s*(?:TITLE|제목)\s*[:：]\s*(.+)$/i);
+      if(m && !title) title = m[1].trim();
+      else if(row.trim() && !/^[\[\]{}",]+$/.test(row.trim())) lines.push(row.replace(/^[-*•\d.\s]+/, "").replace(/^["']|["'],?$/g, ""));
+    });
+  }
+  var clean = [];
+  lines.forEach(function(l){
+    var v = String(l).replace(/^[\s"'“”‘’]+|[\s"'“”‘’]+$/g, "").replace(/\s+/g, " ").trim();
+    if(v) clean.push(v);
+  });
+  return { title: (title || "").trim(), lines: clean };
+}
+
+function mergeLyrics(acc, next){
+  var out = acc.slice();
+  if(next.length){
+    var maxCheck = Math.min(3, out.length, next.length);
+    var overlap = 0;
+    for(var k = maxCheck; k > 0; k--){
+      var tail = out.slice(out.length - k).join("\n");
+      var head = next.slice(0, k).join("\n");
+      if(tail === head){ overlap = k; break; }
+    }
+    out = out.concat(next.slice(overlap));
+  }
+  return out;
+}
+
+async function extractLyrics(){
+  if(busy.extract) return;
+  if(!apiKey){
+    setKeyStatus("먼저 Gemini API 키를 넣어 주세요.", "err");
+    flash($("#step1"));
+    $("#step1").scrollIntoView({ behavior: "smooth", block: "center" });
+    keyInput.focus();
+    return;
+  }
+  if(!pages.length){ toast("악보를 먼저 올려 주세요.", "err"); flash($("#step2")); return; }
+  if(modelSel.value !== model) model = modelSel.value;
+
+  busy.extract = true;
+  var btn = $("#extractBtn");
+  var btnHTML = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span>가사 읽는 중…';
+  $("#progress").hidden = false;
+  $("#barFill").style.width = "0%";
+  extractStatus("악보를 읽고 있어요…");
+
+  var BATCH = 4;
+  var total = pages.length;
+  var done = 0;
+  var acc = [], title = "";
+  var t0 = Date.now();
+
+  try{
+    for(var start = 0; start < total; start += BATCH){
+      var batch = pages.slice(start, start + BATCH);
+      var parts = [{ text: EXTRACT_PROMPT + (total > BATCH ? "\n\n(전체 " + total + "쪽 중 " + (start + 1) + "–" + (start + batch.length) + "쪽)" : "") }];
+      batch.forEach(function(p){
+        parts.push({ inline_data: { mime_type: p.mime || "image/jpeg", data: String(p.data).split(",")[1] } });
+      });
+      $("#progressText").textContent = (start + 1) + " / " + total + "쪽 읽는 중";
+      var out = await geminiCall(parts, 3);
+      var parsed = parseLyrics(out.text);
+      if(!title && parsed.title) title = parsed.title;
+      acc = mergeLyrics(acc, parsed.lines);
+      done = Math.min(total, start + batch.length);
+      $("#barFill").style.width = Math.round(done / total * 100) + "%";
+      $("#progressText").textContent = done + " / " + total + "쪽";
+    }
+
+    if(!acc.length){
+      extractStatus("가사를 찾지 못했어요. 악보가 흐리거나 손글씨면 인식이 어려워요. 더 밝게 찍은 사진으로 다시 시도해 보세요.", "err");
+      toast("가사를 찾지 못했어요.", "err");
+      return;
+    }
+
+    if(title) $("#songTitle").value = title;
+    $("#lyrics").value = groupLines(acc, 2);
+    renderSlides();
+    var secs = Math.max(1, Math.round((Date.now() - t0) / 1000));
+    extractStatus(total + "쪽에서 가사 " + acc.length + "줄을 찾았어요 (" + secs + "초). 잘못 읽은 부분은 아래에서 고치세요.", "ok");
+    toast("가사 " + acc.length + "줄을 뽑았어요!", "ok");
+    $("#progress").hidden = true;
+    flash($("#step3"));
+    $("#step3").scrollIntoView({ behavior: "smooth", block: "start" });
+  }catch(err){
+    console.error(err);
+    extractStatus(err.message || "가사를 뽑지 못했어요.", "err");
+    toast(err.message || "가사를 뽑지 못했어요.", "err");
+    $("#progress").hidden = true;
+  }finally{
+    busy.extract = false;
+    btn.innerHTML = btnHTML;
+    btn.disabled = pages.length === 0;
+  }
+}
+$("#extractBtn").addEventListener("click", extractLyrics);
+
+/* ============================================================
+   STEP 3 — 편집기 / 미리보기
+   ============================================================ */
+var titleInput = $("#songTitle"), lyricsInput = $("#lyrics");
+var slidesEl = $("#slides"), slidePill = $("#slidePill");
+var editorStats = $("#editorStats");
+
+function splitLines(text){
+  return String(text || "").replace(/\r/g, "").split("\n").map(function(s){ return s.trim(); }).filter(Boolean);
+}
+function parseBlocks(text){
+  return String(text || "").replace(/\r/g, "").split(/\n{2,}/)
+    .map(function(b){ return splitLines(b); })
+    .filter(function(b){ return b.length > 0; });
+}
+function groupLines(lines, n){
+  var blocks = [];
+  for(var i = 0; i < lines.length; i += n){
+    blocks.push(lines.slice(i, i + n).join("\n"));
+  }
+  return blocks.join("\n\n");
+}
+function tidyBlank(text){
+  return String(text || "").replace(/\r/g, "")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .replace(/^\n+/, "").replace(/\n+$/, "");
+}
+
+function buildSlideList(){
+  var blocks = parseBlocks(lyricsInput.value);
+  var t = titleInput.value.trim();
+  var list = [];
+  if(settings.showTitle && t) list.push({ kind: "title", text: t });
+  blocks.forEach(function(b){ list.push({ kind: "lyrics", lines: b, text: b.join("\n") }); });
+  if(settings.blankEnd && blocks.length) list.push({ kind: "blank", text: "" });
+  return list;
+}
+
+function slideHeightIn(){ return settings.ratio === "4:3" ? 7.5 : 5.625; }
+var BOX_W_IN = 10 - 1.2;
+
+function charEm(ch){
+  if(ch === " ") return 0.32;
+  if(/[\u1100-\u11FF\u2E80-\u9FFF\u3000-\u303F\uAC00-\uD7A3\uF900-\uFAFF\uFF00-\uFFEF]/.test(ch)) return 1;
+  return 0.55;
+}
+function rowsFor(text, fontSize, boxWIn){
+  var maxEm = (boxWIn * 72) / fontSize;
+  var rows = 0;
+  String(text || "").split("\n").forEach(function(line){
+    var em = 0;
+    for(var i = 0; i < line.length; i++) em += charEm(line.charAt(i));
+    rows += Math.max(1, Math.ceil(em / Math.max(1, maxEm)));
+  });
+  return Math.max(1, rows);
+}
+function fitFontSize(base, text){
+  var avail = (slideHeightIn() - 0.9) * 72;
+  var size = base;
+  for(var i = 0; i < 6; i++){
+    var need = rowsFor(text, size, BOX_W_IN) * size * 1.2;
+    if(need <= avail) break;
+    size = Math.max(12, size * (avail / need) * 0.985);
+  }
+  return Math.floor(size * 10) / 10;
+}
+
+function hexToRgb(hex){
+  var h = String(hex || "").replace("#", "");
+  if(h.length === 3) h = h.split("").map(function(c){ return c + c; }).join("");
+  var n = parseInt(h, 16);
+  if(isNaN(n)) return { r: 0, g: 0, b: 0 };
+  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+}
+
+function renderSlides(){
+  var list = buildSlideList();
+  slidesEl.innerHTML = "";
+  slidePill.textContent = "슬라이드 " + list.length + "장";
+  slidePill.className = "pill" + (list.length ? " brand" : "");
+
+  var lineCount = parseBlocks(lyricsInput.value).reduce(function(a, b){ return a + b.length; }, 0);
+  editorStats.textContent = "가사 " + lineCount + "줄 · 슬라이드 " + list.length + "장";
+
+  updateFileName();
+
+  if(!list.length){
+    var info = document.createElement("div");
+    info.className = "slides-empty";
+    info.innerHTML = "<b>아직 슬라이드가 없어요</b>가사를 넣으면 여기에 무대 화면 그대로 보여요.";
+    slidesEl.appendChild(info);
+    return;
+  }
+
+  var darkened = bgImage && settings.dim > 0;
+  var rgb = hexToRgb(settings.bg), drgb = hexToRgb(settings.fg);
+
+  list.forEach(function(s, i){
+    var card = document.createElement("figure");
+    card.className = "slide" + (s.kind === "blank" ? " empty" : "");
+    card.setAttribute("data-ratio", settings.ratio);
+    card.setAttribute("data-kind", s.kind);
+    card.setAttribute("data-text", s.text || "");
+    card.style.background = settings.bg;
+    if(bgImage) card.style.backgroundImage = "url('" + bgImage.data + "')", card.style.backgroundSize = "cover", card.style.backgroundPosition = "center";
+
+    if(bgImage){
+      var dim = document.createElement("div");
+      dim.className = "slide-dim";
+      dim.style.background = "rgba(0,0,0," + (settings.dim / 100) + ")";
+      card.appendChild(dim);
+    }
+    if(s.kind === "blank"){
+      var empty = document.createElement("div");
+      empty.className = "slide-inner";
+      empty.innerHTML = '<span style="opacity:.45;font:600 11px var(--font)">빈 슬라이드</span>';
+      card.appendChild(empty);
+    }else{
+      var inner = document.createElement("div");
+      inner.className = "slide-inner";
+      var p = document.createElement("p");
+      p.className = "slide-text";
+      p.textContent = s.text;
+      p.style.color = s.kind === "title" ? settings.fg : settings.fg;
+      p.style.fontWeight = (settings.bold || s.kind === "title") ? "800" : "500";
+      p.style.textAlign = s.kind === "title" ? "center" : settings.align;
+      p.style.fontFamily = '"' + settings.font + '", var(--font)';
+      if(settings.shadow || bgImage){
+        p.style.textShadow = "0 2px 10px rgba(0,0,0," + (bgImage ? 0.65 : 0.45) + "), 0 1px 2px rgba(0,0,0,.35)";
+      }
+      inner.appendChild(p);
+      card.appendChild(inner);
+    }
+
+    var num = document.createElement("span");
+    num.className = "slide-num";
+    num.textContent = String(i + 1);
+    card.appendChild(num);
+
+    var kind = document.createElement("span");
+    kind.className = "slide-kind";
+    kind.textContent = s.kind === "title" ? "제목" : s.kind === "blank" ? "빈 면" : "가사";
+    card.appendChild(kind);
+
+    slidesEl.appendChild(card);
+  });
+
+  requestAnimationFrame(fitPreviews);
+  requestAnimationFrame(fitPreviews);
+}
+
+function fitPreviews(){
+  var H = slideHeightIn();
+  $$(".slide", slidesEl).forEach(function(card){
+    var w = card.clientWidth;
+    if(!w) return;
+    var text = card.getAttribute("data-text") || "";
+    var base = card.getAttribute("data-kind") === "title" ? Math.min(60, settings.fontSize + 10) : settings.fontSize;
+    var size = text ? fitFontSize(base, text) : base;
+    card.style.setProperty("--fs", (size / 720 * w).toFixed(2) + "px");
+  });
+}
+window.addEventListener("resize", debounce(fitPreviews, 120));
+
+var updateAll = debounce(function(){ renderSlides(); }, 90);
+lyricsInput.addEventListener("input", updateAll);
+titleInput.addEventListener("input", updateAll);
+
+$$(".fmt-row [data-group]").forEach(function(b){
+  b.addEventListener("click", function(){
+    var n = parseInt(b.getAttribute("data-group"), 10);
+    var lines = splitLines(lyricsInput.value);
+    if(!lines.length){ toast("가사를 먼저 넣어 주세요."); return; }
+    lyricsInput.value = groupLines(lines, n);
+    renderSlides();
+    toast(n + "줄씩 슬라이드를 나눴어요.", "ok");
+  });
+});
+$("#tidyBtn").addEventListener("click", function(){
+  lyricsInput.value = tidyBlank(lyricsInput.value);
+  renderSlides();
+  toast("빈 줄을 정리했어요.");
+});
+
+/* ============================================================
+   STEP 4 — 스타일
+   ============================================================ */
+var ratioSeg = $("#ratioSeg"), sizeSeg = $("#sizeSeg"), alignSeg = $("#alignSeg");
+var themesEl = $("#themes"), bgColor = $("#bgColor"), fgColor = $("#fgColor");
+
+function saveSettings(){
+  var o = Object.assign({}, settings);
+  store.set("lp_style", JSON.stringify(o));
+}
+
+function syncStyleUI(){
+  $("#ratioPill").textContent = settings.ratio;
+  $("#previewRatio").textContent = settings.ratio;
+  $$("button", ratioSeg).forEach(function(b){ b.setAttribute("aria-pressed", String(b.getAttribute("data-ratio") === settings.ratio)); });
+  $$("button", sizeSeg).forEach(function(b){ b.setAttribute("aria-pressed", String(parseInt(b.getAttribute("data-size"), 10) === settings.fontSize)); });
+  $$("button", alignSeg).forEach(function(b){ b.setAttribute("aria-pressed", String(b.getAttribute("data-align") === settings.align)); });
+  bgColor.value = settings.bg;
+  fgColor.value = settings.fg;
+  $("#bgHex").textContent = settings.bg.toUpperCase();
+  $("#fgHex").textContent = settings.fg.toUpperCase();
+  $("#fontSel").value = settings.font;
+  $("#boldSw").checked = !!settings.bold;
+  $("#shadowSw").checked = !!settings.shadow;
+  $("#titleSlideSw").checked = !!settings.showTitle;
+  $("#blankSw").checked = !!settings.blankEnd;
+  $$(".theme", themesEl).forEach(function(el){
+    el.setAttribute("aria-pressed", String(el.getAttribute("data-theme") === settings.theme));
+  });
+  $("#dimRange").value = settings.dim;
+  $("#dimVal").textContent = settings.dim + "%";
+  $("#bgImgName").textContent = bgImage ? bgImage.name : "없음";
+  $("#bgImgClear").hidden = !bgImage;
+  $("#dimWrap").hidden = !bgImage;
+}
+
+function applyStyle(){
+  renderSlides();
+  syncStyleUI();
+  saveSettings();
+}
+
+// 테마 카드
+themesEl.innerHTML = THEMES.map(function(t){
+  return '<button type="button" class="theme" data-theme="' + t.id + '" aria-pressed="false">' +
+    '<span class="check" aria-hidden="true">✓</span>' +
+    '<span class="theme-swatch" style="background:' + t.bg + ';color:' + t.fg + '">가사</span>' +
+    '<span class="theme-name">' + t.name + '</span>' +
+  '</button>';
+}).join("");
+themesEl.addEventListener("click", function(e){
+  var btn = e.target.closest(".theme");
+  if(!btn) return;
+  var id = btn.getAttribute("data-theme");
+  var t = THEMES.filter(function(x){ return x.id === id; })[0];
+  if(!t) return;
+  settings.theme = t.id;
+  settings.bg = t.bg;
+  settings.fg = t.fg;
+  applyStyle();
+});
+
+ratioSeg.addEventListener("click", function(e){
+  var b = e.target.closest("button");
+  if(!b) return;
+  settings.ratio = b.getAttribute("data-ratio");
+  applyStyle();
+});
+sizeSeg.addEventListener("click", function(e){
+  var b = e.target.closest("button");
+  if(!b) return;
+  settings.fontSize = parseInt(b.getAttribute("data-size"), 10);
+  applyStyle();
+});
+alignSeg.addEventListener("click", function(e){
+  var b = e.target.closest("button");
+  if(!b) return;
+  settings.align = b.getAttribute("data-align");
+  applyStyle();
+});
+$("#fontSel").addEventListener("change", function(){ settings.font = this.value; applyStyle(); });
+bgColor.addEventListener("input", function(){
+  settings.bg = this.value; settings.theme = "custom"; applyStyle();
+});
+fgColor.addEventListener("input", function(){
+  settings.fg = this.value; settings.theme = "custom"; applyStyle();
+});
+$("#boldSw").addEventListener("change", function(){ settings.bold = this.checked; applyStyle(); });
+$("#shadowSw").addEventListener("change", function(){ settings.shadow = this.checked; applyStyle(); });
+$("#titleSlideSw").addEventListener("change", function(){ settings.showTitle = this.checked; applyStyle(); });
+$("#blankSw").addEventListener("change", function(){ settings.blankEnd = this.checked; applyStyle(); });
+$("#dimRange").addEventListener("input", function(){
+  settings.dim = parseInt(this.value, 10);
+  $("#dimVal").textContent = settings.dim + "%";
+  renderSlides();
+  saveSettings();
+});
+
+// 배경 이미지
+$("#bgImgBtn").addEventListener("click", function(){ $("#bgImgInput").click(); });
+$("#bgImgInput").addEventListener("change", async function(){
+  var f = this.files && this.files[0];
+  this.value = "";
+  if(!f) return;
+  try{
+    var url = await fileToDataURL(f);
+    var img = await loadImage(url);
+    var max = 1920;
+    var scale = Math.min(1, max / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
+    var w = Math.max(1, Math.round((img.naturalWidth || img.width) * scale));
+    var h = Math.max(1, Math.round((img.naturalHeight || img.height) * scale));
+    var c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    var ctx = c.getContext("2d");
+    ctx.drawImage(img, 0, 0, w, h);
+    bgImage = { data: c.toDataURL("image/jpeg", 0.9), name: f.name || "배경 이미지" };
+    if(settings.dim === 0) settings.dim = 35;
+    syncStyleUI();
+    renderSlides();
+    toast("배경 이미지를 넣었어요.", "ok");
+  }catch(err){
+    toast("배경 이미지를 넣지 못했어요.", "err");
+  }
+});
+$("#bgImgClear").addEventListener("click", function(){
+  bgImage = null;
+  syncStyleUI();
+  renderSlides();
+});
+
+/* ============================================================
+   PPTX 만들기
+   ============================================================ */
+function safeFileName(t){
+  var v = String(t || "").replace(/[\\/:*?"<>|\n\r\t]/g, " ").replace(/\s+/g, " ").trim();
+  if(!v) v = "악보_가사";
+  return v.slice(0, 60);
+}
+function updateFileName(){
+  $("#fileName").textContent = safeFileName(titleInput.value.trim()) + ".pptx";
+}
+titleInput.addEventListener("input", updateFileName);
+
+function pptColor(hex){ return String(hex || "#000000").replace("#", "").toUpperCase(); }
+
+async function downloadPptx(){
+  if(!window.PptxGenJS){
+    toast("PPT 라이브러리를 불러오지 못했어요. 인터넷을 확인하고 새로고침해 주세요.", "err");
+    return;
+  }
+  var list = buildSlideList();
+  if(!list.length){
+    toast("가사를 먼저 넣어 주세요.", "err");
+    flash($("#step3"));
+    $("#step3").scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
+  var btn = $("#downloadBtn");
+  var original = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span>PPTX 만드는 중…';
+
+  try{
+    var pptx = new window.PptxGenJS();
+    pptx.layout = settings.ratio === "4:3" ? "LAYOUT_4x3" : "LAYOUT_16x9";
+    if(pptx.author !== undefined) pptx.author = "";
+    if(pptx.company !== undefined) pptx.company = "";
+    if(pptx.title !== undefined) pptx.title = titleInput.value.trim() || "가사";
+    if(pptx.subject !== undefined) pptx.subject = "가사 슬라이드";
+    try{ pptx.theme = { headFontFace: settings.font, bodyFontFace: settings.font, lang: "ko-KR" }; }catch(e){}
+
+    var W = 10, H = slideHeightIn();
+    var bgColorHex = pptColor(settings.bg);
+    var fgColorHex = pptColor(settings.fg);
+    var shadowOpt = settings.shadow ? { type: "outer", color: "000000", opacity: 0.5, blur: 8, offset: 3, angle: 90 } : null;
+
+    function paintBackground(slide){
+      if(bgImage){
+        slide.background = { data: bgImage.data };
+      }else{
+        slide.background = { color: bgColorHex };
+      }
+      if(bgImage && settings.dim > 0){
+        slide.addShape(pptx.ShapeType.rect, {
+          x: 0, y: 0, w: W, h: H,
+          fill: { color: "000000", transparency: Math.round(100 - settings.dim) },
+          line: { color: "000000", width: 0, transparency: 100 }
+        });
+      }
+    }
+
+    list.forEach(function(s){
+      var slide = pptx.addSlide();
+      paintBackground(slide);
+
+      if(s.kind === "blank") return;
+
+      if(s.kind === "title"){
+        var ts = Math.min(60, settings.fontSize + 10);
+        slide.addText(s.text, {
+          x: 0.8, y: H * 0.26, w: W - 1.6, h: H * 0.4,
+          align: "center", valign: "mid",
+          fontSize: ts, bold: true, color: fgColorHex, fontFace: settings.font,
+          fit: "shrink", margin: 0,
+          shadow: shadowOpt || undefined
+        });
+        slide.addShape(pptx.ShapeType.rect, {
+          x: W / 2 - 0.7, y: H * 0.7, w: 1.4, h: 0.055,
+          fill: { color: fgColorHex, transparency: 45 },
+          line: { color: fgColorHex, width: 0, transparency: 100 }
+        });
+        return;
+      }
+
+      var size = fitFontSize(settings.fontSize, s.text);
+      slide.addText(s.text, {
+        x: 0.6, y: 0.45, w: W - 1.2, h: H - 0.9,
+        align: settings.align, valign: "mid",
+        fontSize: Math.round(size), bold: !!settings.bold, color: fgColorHex,
+        fontFace: settings.font, lineSpacingMultiple: 1.2,
+        fit: "shrink", margin: 0,
+        shadow: shadowOpt || undefined
+      });
+    });
+
+    var name = safeFileName(titleInput.value.trim()) + ".pptx";
+    await pptx.writeFile({ fileName: name });
+    toast("PPTX를 만들었어요. 다운로드 폴더를 확인해 보세요.", "ok");
+  }catch(err){
+    console.error(err);
+    toast("PPTX를 만들지 못했어요: " + (err.message || "알 수 없는 오류"), "err");
+  }finally{
+    btn.disabled = false;
+    btn.innerHTML = original;
+  }
+}
+$("#downloadBtn").addEventListener("click", downloadPptx);
+
+/* ============================================================
+   초기화
+   ============================================================ */
+$("#resetBtn").addEventListener("click", function(){
+  if(!window.confirm("이 브라우저에 저장된 키·설정을 지울까요? (가사와 슬라이드는 유지)")) return;
+  store.del("lp_gemini_key");
+  store.del("lp_gemini_model");
+  store.del("lp_style");
+  apiKey = "";
+  settings = Object.assign({}, DEFAULTS);
+  keyInput.value = "";
+  renderKeyUI();
+  syncStyleUI();
+  renderSlides();
+  toast("저장된 설정을 지웠어요.");
+});
+
+function boot(){
+  syncStyleUI();
+  renderSlides();
+  renderThumbs();
+  if(!window.pdfjsLib) console.warn("pdf.js not loaded");
+  if(!window.PptxGenJS) console.warn("pptxgenjs not loaded");
+  setupPdfWorker();
+}
+boot();
+
+/* 테스트/자동화용 (사용에는 영향 없음) */
+window.__lyricppt = {
+  get state(){ return { pages: pages.length, settings: settings, key: !!apiKey, model: model }; },
+  setKey: function(k){ keyInput.value = k; return saveKey(true); },
+  setText: function(t, l){ if(t !== undefined) titleInput.value = t; if(l !== undefined) lyricsInput.value = l; renderSlides(); },
+  group: function(n){ lyricsInput.value = groupLines(splitLines(lyricsInput.value), n); renderSlides(); },
+  download: downloadPptx,
+  parse: parseLyrics,
+  addFiles: addFiles
+};
+})();
+</script>
+</body>
+</html>

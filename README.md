@@ -3,9 +3,11 @@
 악보 사진이나 PDF를 올리면 **가사만 골라 읽어** 바로 쓸 수 있는 **`.pptx` 슬라이드**로 만들어 주는 웹앱입니다.
 서버 없이 브라우저에서만 동작하고, GitHub Pages에 그대로 올려 쓸 수 있어요.
 
+**사이트: https://kaoruko-dot.github.io/lyric-ppt/**
+
 ## 쓰는 법
 
-1. **Gemini API 키** — [aistudio.google.com/apikey](https://aistudio.google.com/apikey)에서 무료 키를 만들고 사이트에 한 번 넣어 두세요. 키는 이 브라우저(`localStorage`)에만 저장되고, 인식 요청은 구글 API로 바로 갑니다.
+1. **Gemini API 키** — [aistudio.google.com/apikey](https://aistudio.google.com/apikey)에서 무료 키를 만들고 사이트에 한 번 넣어 두세요. `키 테스트`를 누르면 그 키로 실제 쓸 수 있는 Gemini 모델 목록으로 선택지가 자동 갱신됩니다. 키는 이 브라우저(`localStorage`)에만 저장되고, 인식 요청은 구글 API로 바로 갑니다.
 2. **악보 올리기** — 사진(JPG·PNG·WEBP) 여러 장 또는 여러 쪽 PDF를 끌어다 놓거나, `Ctrl`+`V`로 붙여넣으세요. PDF는 각 쪽을 고해상도 이미지로 바꿔 순서대로 읽습니다.
 3. **가사 다듬기** — AI가 뽑은 제목·가사를 고치고, `2줄씩 / 3줄씩 / 4줄씩 나누기`로 슬라이드를 나눕니다. 빈 줄이 슬라이드 구분이에요.
 4. **디자인 & 내려받기** — 비율(16:9·4:3), 테마, 색, 글꼴, 크기, 정렬, 그림자, 배경 이미지를 고르고 **PPTX 다운로드**.

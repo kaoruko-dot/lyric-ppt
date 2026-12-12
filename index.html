@@ -752,7 +752,7 @@ $("#toggleKey").addEventListener("click", function(){
   this.setAttribute("aria-label", showing ? "키 보이기" : "키 숨기기");
 });
 
-function saveKey(silent){
+function saveKey(silent, skipRefresh){
   var v = keyInput.value.trim().replace(/^["']|["']$/g, "");
   if(!v){ setKeyStatus("키를 입력해 주세요.", "err"); keyInput.focus(); return false; }
   if(v.length < 20 || v.indexOf(" ") >= 0){
@@ -765,6 +765,7 @@ function saveKey(silent){
   store.set("lp_gemini_key", apiKey);
   store.set("lp_gemini_model", model);
   renderKeyUI();
+  if(apiKey && !skipRefresh) refreshModelList();
   if(!silent) toast("키를 저장했어요. 이제 악보를 올려 보세요.", "ok");
   return true;
 }
@@ -775,6 +776,40 @@ modelSel.addEventListener("change", function(){
   store.set("lp_gemini_model", model);
   $("#modelTag").textContent = model;
 });
+
+/* 모델 목록은 구글이 바꾸기 때문에, 키를 확인할 때 실제로 쓸 수 있는 모델로 채운다. */
+var PREFERRED_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.5-flash-lite", "gemini-2.5-pro"];
+function usableModel(name, methods){
+  if(!/^gemini-/.test(name)) return false;
+  if(methods && methods.length && methods.indexOf("generateContent") < 0) return false;
+  return !/embedding|aqa|tts|image|imagen|veo|live|audio|computer-use|robotics|learnlm/.test(name);
+}
+function applyModelList(list){
+  var avail = [];
+  (list || []).forEach(function(m){
+    var n = String((m && m.name) || "").replace(/^models\//, "");
+    if(usableModel(n, m.supportedGenerationMethods)) avail.push(n);
+  });
+  if(!avail.length) return;
+  var ordered = PREFERRED_MODELS.filter(function(p){ return avail.indexOf(p) >= 0; });
+  avail.sort().forEach(function(n){ if(ordered.indexOf(n) < 0) ordered.push(n); });
+  modelSel.innerHTML = ordered.map(function(n){
+    var label = n === "gemini-2.5-flash" ? n + " (추천)" : n;
+    return '<option value="' + n + '">' + label + '</option>';
+  }).join("");
+  if(ordered.indexOf(model) < 0){ model = ordered[0]; store.set("lp_gemini_model", model); }
+  modelSel.value = model;
+  $("#modelTag").textContent = model;
+}
+async function refreshModelList(){
+  if(!apiKey) return;
+  try{
+    var res = await fetch(API + "/models?pageSize=1000", { headers: { "x-goog-api-key": apiKey } });
+    if(!res.ok) return;
+    var data = await res.json();
+    applyModelList(data.models || []);
+  }catch(e){ /* 목록을 못 받아도 기본 모델로 동작한다 */ }
+}
 $("#editKey").addEventListener("click", function(){
   keyBody.hidden = false;
   keyCompact.hidden = true;
@@ -794,7 +829,7 @@ function apiErrorText(status, body){
   if(status === 400 && /API key not valid|API_KEY_INVALID/i.test(detail)) return "키가 유효하지 않아요. 복사가 잘 됐는지 확인해 주세요.";
   if(status === 400) return "요청이 거부됐어요. " + (detail || "키 형식을 확인해 주세요.");
   if(status === 403) return "이 키로는 사용할 수 없어요. 키 제한이나 API 사용 설정을 확인해 주세요.";
-  if(status === 404) return "모델을 찾을 수 없어요. 다른 모델을 골라 보세요.";
+  if(status === 404) return "모델을 찾을 수 없어요. 키를 다시 확인하면 쓸 수 있는 모델로 바뀝니다.";
   if(status === 429) return "무료 사용량을 다 썼어요. 잠시 뒤에 다시 하거나 다른 모델로 해 보세요.";
   if(status >= 500) return "구글 서버가 잠시 불안정해요. 조금 뒤에 다시 시도해 주세요.";
   return "요청에 실패했어요" + (detail ? " (" + detail + ")" : " (" + status + ")");
@@ -814,17 +849,17 @@ async function testKey(){
       return;
     }
     var data = await res.json();
-    var names = (data.models || []).map(function(m){ return String(m.name || "").replace(/^models\//, ""); });
-    var want = modelSel.value;
-    var exact = names.indexOf(want) >= 0;
+    var list = data.models || [];
+    applyModelList(list);
+    var names = list.map(function(m){ return String(m.name || "").replace(/^models\//, ""); });
+    var exact = names.indexOf(modelSel.value) >= 0;
     if(exact){
-      setKeyStatus("키가 정상이에요. " + want + " 모델을 쓸 수 있어요.", "ok");
-      saveKey(true);
+      setKeyStatus("키가 정상이에요. " + modelSel.value + " 모델을 쓸 수 있어요.", "ok");
+      saveKey(true, true);
       toast("연결됐어요!", "ok");
     }else{
-      var near = names.filter(function(n){ return n.indexOf("gemini") === 0 && /flash|pro/.test(n) && n.indexOf("vision") < 0; }).slice(0, 3);
-      setKeyStatus("키는 정상인데 " + want + " 모델이 목록에 없어요." + (near.length ? " 쓸 수 있는 모델: " + near.join(", ") : ""), "warn");
-      saveKey(true);
+      setKeyStatus("키는 정상이에요. 쓸 수 있는 모델: " + ($("#modelSel").options[0] ? $("#modelSel").options[0].value : "-"), "ok");
+      saveKey(true, true);
     }
   }catch(err){
     setKeyStatus("네트워크에 연결하지 못했어요. 인터넷을 확인해 주세요.", "err");
@@ -1117,33 +1152,40 @@ function extractStatus(msg, kind){
 
 async function geminiCall(parts, attempts){
   attempts = attempts || 1;
-  var body = {
-    contents: [{ role: "user", parts: parts }],
-    generationConfig: {
-      temperature: 0.1,
-      maxOutputTokens: 8192,
-      responseMimeType: "application/json",
-      responseSchema: RESPONSE_SCHEMA
-    },
-    safetySettings: []
-  };
-  if(/^gemini-(2\.5|3)/.test(model)) body.generationConfig.thinkingConfig = { thinkingBudget: 0 };
+  var useSchema = true;
+  var useThinking = /flash/.test(model) && /^gemini-(2\.5|3|4)/.test(model);
+  var tries = 0, lastErr = null;
 
-  var lastErr = null;
-  for(var a = 0; a < attempts; a++){
+  while(tries < attempts + 2){
+    tries++;
+    var gc = { temperature: 0.1, maxOutputTokens: 8192, responseMimeType: "application/json" };
+    if(useSchema) gc.responseSchema = RESPONSE_SCHEMA;
+    if(useThinking) gc.thinkingConfig = { thinkingBudget: 0 };
+    var body = { contents: [{ role: "user", parts: parts }], generationConfig: gc };
+
     try{
-      var res = await fetch(API + "/models/" + encodeURIComponent(model) + ":generateContent", {
+      var res = await fetch(`${API}/models/${encodeURIComponent(model)}:generateContent`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
         body: JSON.stringify(body)
       });
       if(!res.ok){
         var txt = await res.text();
+        // 모델·API 버전에 따라 거부되는 옵션은 빼고 한 번 더 시도한다
+        if(res.status === 400 && useSchema && /schema|response_?mime/i.test(txt)){ useSchema = false; continue; }
+        if(res.status === 400 && useThinking && /thinking/i.test(txt)){ useThinking = false; continue; }
+
         var e = new Error(apiErrorText(res.status, txt));
         e.status = res.status;
+        if(res.status === 404){
+          var prevModel = model;
+          await refreshModelList();
+          if(model !== prevModel) continue;   // 쓸 수 있는 모델을 찾았으면 그걸로 한 번 더
+          throw e;
+        }
         if(res.status === 429 || res.status >= 500){
           lastErr = e;
-          await new Promise(function(r){ setTimeout(r, 1200 * (a + 1)); });
+          await new Promise(function(r){ setTimeout(r, 1200 * tries); });
           continue;
         }
         throw e;
@@ -1160,7 +1202,11 @@ async function geminiCall(parts, attempts){
       }
       return { text: text, finishReason: cand && cand.finishReason };
     }catch(err){
-      if(err.status === 429 || (err.status && err.status >= 500)){ lastErr = err; continue; }
+      if(err.status === 429 || (err.status && err.status >= 500)){
+        lastErr = err;
+        await new Promise(function(r){ setTimeout(r, 1200 * tries); });
+        continue;
+      }
       throw err;
     }
   }
@@ -1731,6 +1777,7 @@ function boot(){
   if(!window.pdfjsLib) console.warn("pdf.js not loaded");
   if(!window.PptxGenJS) console.warn("pptxgenjs not loaded");
   setupPdfWorker();
+  if(apiKey) refreshModelList();
 }
 boot();
 

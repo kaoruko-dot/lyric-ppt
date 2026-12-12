@@ -240,8 +240,11 @@ kbd{font-family:inherit;font-size:11px;font-weight:700;background:#fff;border:1p
 .preview-head span{font-size:11.5px;font-weight:700;color:var(--muted);background:#F2F3F8;border-radius:999px;padding:3px 9px}
 .slides{display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));gap:14px}
 .slide{
-  position:relative;margin:0;border-radius:12px;overflow:hidden;border:1px solid rgba(20,22,31,.1);
-  box-shadow:0 2px 8px -4px rgba(20,22,31,.35);aspect-ratio:16/9;background:#111;
+  position:relative;margin:0;border-radius:12px;overflow:hidden;
+  /* 테두리를 border 대신 안쪽 그림자로 — 슬라이드 안쪽이 정확히 16:9 가 되어야
+     미리보기와 내보낸 슬라이드의 여백·글자 위치가 1:1 로 맞는다 */
+  box-shadow:inset 0 0 0 1px rgba(20,22,31,.1),0 2px 8px -4px rgba(20,22,31,.35);
+  aspect-ratio:16/9;background:#111;
 }
 .slide[data-ratio="4:3"]{aspect-ratio:4/3}
 .slide-bg{position:absolute;inset:0;background-size:cover;background-position:center}
@@ -2238,6 +2241,38 @@ function slideById(id){
 function slideHeightIn(){ return settings.ratio === "4:3" ? 7.5 : 5.625; }
 var BOX_W_IN = 10 - 1.2;
 
+/* ---------- 슬라이드 배치: 미리보기(CSS) · PNG 캔버스 · 글자 PPTX 가 같은 숫자를 쓴다 ----------
+   슬라이드는 폭 10in, 높이는 16:9 5.625in · 4:3 7.5in.
+   .slide-inner padding 은 CSS 규칙대로 '폭' 기준 %라서
+     위아래 8%(16:9)·6%(4:3) = 0.8in·0.6in, 후렴은 위쪽만 11%·9% = 1.1in·0.9in,
+     좌우 6% = 0.6in 다. */
+function slideMetrics(ratio){
+  var W = 10, H = ratio === "4:3" ? 7.5 : 5.625;
+  return {
+    W: W, H: H,
+    sidePad: 0.06 * W,                                   // 좌우 6%
+    padY: (ratio === "4:3" ? 0.06 : 0.08) * W,           // 위아래 6% / 8%
+    chorusTop: (ratio === "4:3" ? 0.09 : 0.11) * W,      // 후렴 위 9% / 11%
+    badgeFont: 0.032 * W,        // .slide-sec 글자 크기 (fitPreviews 의 w*0.032)
+    badgeX: 0.055 * W,           // left: 5.5%
+    badgeY: 0.055 * H,           // top: 5.5% (세로 기준)
+    numFont: 0.0215 * H,         // 오른쪽 아래 슬라이드 번호 (미리보기보다 작게 — 화면 썸네일은 읽히게 따로)
+    numPadX: 0.63,               // em — .slide-num padding 6px @9.5px
+    numPadY: 0.105,
+    numOffset: 0.63,             // right/bottom 6px
+    numLineH: 1.6,               // 줄 높이 (본문 line-height 를 물려받은 값)
+    numRadius: 0.53,             // border-radius 5px
+    lineHeight: 1.2,             // line-height: 1.2
+    barHeight: 0.042             // .slide-bar height: 4.2%
+  };
+}
+/* 글자가 놓이는 상자(인치) — 미리보기 .slide-inner 의 안쪽과 같은 자리 */
+function slideTextBox(ratio, chorus){
+  var m = slideMetrics(ratio);
+  var top = chorus ? m.chorusTop : m.padY;
+  return { x: m.sidePad, y: top, w: m.W - m.sidePad * 2, h: m.H - top - m.padY, m: m, scale: 1, maxH: m.H };
+}
+
 function charEm(ch){
   if(ch === " ") return 0.32;
   if(/[\u1100-\u11FF\u2E80-\u9FFF\u3000-\u303F\uAC00-\uD7A3\uF900-\uFAFF\uFF00-\uFFEF]/.test(ch)) return 1;
@@ -2570,7 +2605,7 @@ function renderSlides(){
 
 function fitPreviews(){
   $$(".slide").forEach(function(card){
-    var w = card.clientWidth;
+    var w = card.getBoundingClientRect().width || card.clientWidth;   // clientWidth 는 정수로 반올림돼 1:1 이 조금 어긋난다
     if(!w) return;
     var text = card.getAttribute("data-text") || "";
     var hasBadge = card.getAttribute("data-badge") === "1";
@@ -2578,7 +2613,20 @@ function fitPreviews(){
     var size = text ? fitFontSize(base, text, hasBadge ? 0.3 : 0) : base;
     card.style.setProperty("--fs", (size / 720 * w).toFixed(2) + "px");
     var secEl = card.querySelector(".slide-sec");
-    if(secEl) secEl.style.fontSize = Math.max(7, Math.round(w * 0.032)) + "px";
+    // 배지 글자는 슬라이드 폭의 3.2% — 캔버스/PPTX 와 같은 값 (내보내기와 1:1)
+    if(secEl) secEl.style.fontSize = Math.max(7, w * slideMetrics(settings.ratio).badgeFont / 10) + "px";
+    // 슬라이드 번호 알약도 폭에 비례 — 내보낸 슬라이드와 같은 비율
+    var numEl = card.querySelector(".slide-num");
+    if(numEl){
+      var mm = slideMetrics(settings.ratio);
+      var nf = Math.max(8, w * mm.numFont / 10);   // 썸네일에서도 읽히게 최소 8px
+      numEl.style.fontSize = nf + "px";
+      numEl.style.padding = (nf * mm.numPadY) + "px " + (nf * mm.numPadX) + "px";
+      numEl.style.borderRadius = (nf * mm.numRadius) + "px";
+      numEl.style.right = (nf * mm.numOffset) + "px";
+      numEl.style.bottom = (nf * mm.numOffset) + "px";
+      numEl.style.lineHeight = String(mm.numLineH);
+    }
   });
 }
 window.addEventListener("resize", debounce(fitPreviews, 120));
@@ -3365,60 +3413,156 @@ function roundRectPath(ctx, x, y, w, h, r){
   ctx.quadraticCurveTo(x, y, x + rr, y);
   ctx.closePath();
 }
-/* 캔버스 폭에 맞춰 줄바꿈 — 한글은 띄어쓰기가 없어도 글자 단위로 꿇는다 */
+/* 캔버스 글꼴 — 미리보기(.slide-text)와 똑같은 글꼴 목록을 쓴다 */
+var CANVAS_FONT_TAIL = '-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", "맑은 고딕", "Noto Sans KR", system-ui, "Segoe UI", Roboto, sans-serif';
+function canvasFontFamily(){ return '"' + settings.font + '", ' + CANVAS_FONT_TAIL; }
+function canvasFontCss(px, bold){ return (bold ? "800 " : "500 ") + px.toFixed(2) + "px " + canvasFontFamily(); }
+/* 글꼴 + 자간(-0.01em, 미리보기와 같은 값)을 함께 맞춘다 */
+function setCanvasFont(ctx, px, bold, tracking){
+  ctx.font = canvasFontCss(px, bold);
+  // tracking: em 단위 자간. 본문은 -.01em, 배지는 +.01em(후렴 +.03em) — 미리보기 CSS 와 같은 값
+  var tr = (tracking == null ? -0.01 : tracking);
+  try{ if("letterSpacing" in ctx) ctx.letterSpacing = (px * tr).toFixed(3) + "px"; }catch(e){}
+  return ctx;
+}
+var _measureCtx = null;
+function textWidthIn(text, sizeIn, bold, tracking){
+  if(!_measureCtx) _measureCtx = document.createElement("canvas").getContext("2d");
+  setCanvasFont(_measureCtx, sizeIn * 72, bold, tracking);
+  return _measureCtx.measureText(String(text == null ? "" : text)).width / 72;
+}
+
+/* 캔버스 줄바꿈 — 미리보기(브라우저)가 끊는 자리와 같게 끊는다.
+   한글은 글자 사이 어디서나, 영어·숫자 낱말은 띄어쓰기에서만 끊고,
+   닫는 부호는 줄 첫머리에, 여는 괄호는 줄 끝에 두지 않는다.
+   (미리보기 CSS: white-space:pre-line; word-break:break-word; overflow-wrap:anywhere; letter-spacing:-.01em) */
+var NO_LINE_START = ")]}>,.!?:;…、。·’”%」』】";
+var NO_LINE_END = "([{<‘“「『【";
+var WORD_CH = /[A-Za-z0-9'’\-]/;
+function canvasBreakable(a, b){
+  if(!a || !b) return false;
+  if(b === " ") return false;                            // 공백은 윗줄 끝에 매단다
+  if(a === " ") return true;                             // 공백 뒤에서 끊는다
+  if(NO_LINE_END.indexOf(a) >= 0) return false;          // 여는 괄호·따옴표 뒤는 그대로
+  if(NO_LINE_START.indexOf(b) >= 0) return false;        // 닫는 부호는 다음 줄 첫머리로 보내지 않는다
+  if(WORD_CH.test(a) && WORD_CH.test(b)) return false;   // 영어·숫자 낱말은 쪼개지 않는다
+  return true;
+}
+function canvasLastBreak(s){
+  var at = -1;
+  for(var i = 1; i < s.length; i++){ if(canvasBreakable(s.charAt(i - 1), s.charAt(i))) at = i; }
+  return at;
+}
 function wrapCanvasText(ctx, text, maxW){
   var out = [];
-  String(text == null ? "" : text).replace(/\r/g, "").split("\n").forEach(function(par){
+  String(text == null ? "" : text).replace(/\r/g, "").split("\n").forEach(function(raw){
+    var par = raw.replace(/^\s+/, "").replace(/\s+$/, "");
     if(!par){ out.push(""); return; }
-    var cur = "";
-    for(var i = 0; i < par.length; i++){
+    var cur = par.charAt(0);
+    for(var i = 1; i < par.length; i++){
       var ch = par.charAt(i);
-      if(!cur || ctx.measureText(cur + ch).width <= maxW){ cur += ch; continue; }
-      var sp = cur.lastIndexOf(" ");
-      if(sp > 0){ out.push(cur.slice(0, sp)); cur = cur.slice(sp + 1) + ch; }
-      else{ out.push(cur); cur = ch; }
+      if(ch === " " && ctx.measureText(cur + ch).width > maxW + 0.01){
+        out.push(cur.replace(/\s+$/, "")); cur = ""; continue;      // 줄 끝 공백은 매달아 두고 넘어간다
+      }
+      if(!cur || ctx.measureText(cur + ch).width <= maxW + 0.01){ cur += ch; continue; }
+      if(canvasBreakable(cur.charAt(cur.length - 1), ch)){
+        out.push(cur.replace(/\s+$/, "")); cur = ch; continue;      // 여기서 끊으면 딱 맞는다
+      }
+      var at = canvasLastBreak(cur);
+      if(at > 0){
+        out.push(cur.slice(0, at).replace(/\s+$/, ""));
+        cur = cur.slice(at).replace(/^\s+/, "") + ch;
+      }else{
+        out.push(cur.replace(/\s+$/, "")); cur = ch;                // 낱말 하나가 상자보다 길 때만 자른다
+      }
     }
-    out.push(cur);
+    out.push(cur.replace(/\s+$/, ""));
   });
   return out;
 }
-function canvasFontCss(px, bold){
-  return (bold ? "800 " : "500 ") + px.toFixed(2) + 'px "' + settings.font + '", "Noto Sans KR", sans-serif';
-}
+
+/* 글자 한 덩이를 상자(box: 인치) 안 세로 가운데에 그린다 — 미리보기의 flex 가운데 정렬과 같다.
+   상자보다 길면(줄이 넘치면) preview 와 똑같이 위아래로 넘치고, 슬라이드 밖만 잘린다. */
 function drawCanvasText(ctx, text, box, size, opt){
   opt = opt || {};
-  var px = size * (box.scale / 72);
-  ctx.font = canvasFontCss(px, !!opt.bold);
-  ctx.textBaseline = "middle";
-  ctx.textAlign = opt.align === "left" ? "left" : "center";
-  var lines = wrapCanvasText(ctx, text, box.w);
-  var lineH = px * 1.2;
-  var maxLines = Math.max(1, Math.floor(box.h / lineH));
+  var m = box.m || slideMetrics(settings.ratio);
+  var sc = box.scale;
+  var px = size * (sc / 72);                 // pt → 캔버스 px
+  var bold = !!opt.bold;
+  setCanvasFont(ctx, px, bold);
+  var lines = wrapCanvasText(ctx, text, box.w * sc);
+  var lineH = px * m.lineHeight;
+  var maxH = (box.maxH != null ? box.maxH : box.h) * sc;
   var guard = 0;
-  while(opt.fit && lines.length > maxLines && guard++ < 14 && px > 9){
-    px *= 0.92;
-    ctx.font = canvasFontCss(px, !!opt.bold);
-    lines = wrapCanvasText(ctx, text, box.w);
-    lineH = px * 1.2;
-    maxLines = Math.max(1, Math.floor(box.h / lineH));
+  while(opt.fit && lines.length * lineH > maxH + 0.5 && guard++ < 12 && px > 8){
+    px *= 0.97;                              // 화면 밖으로 잘려 나가지 않게 조금씩 줄인다
+    setCanvasFont(ctx, px, bold);
+    lines = wrapCanvasText(ctx, text, box.w * sc);
+    lineH = px * m.lineHeight;
   }
-  if(lines.length > maxLines) lines = lines.slice(0, maxLines);
   var totalH = lines.length * lineH;
-  var startY = box.y + Math.max(0, (box.h - totalH) / 2);
-  var x = opt.align === "left" ? box.x : box.x + box.w / 2;
+  var startY = box.y * sc + (box.h * sc - totalH) / 2;
+  var x = opt.align === "left" ? box.x * sc : box.x * sc + box.w * sc / 2;
   if(opt.shadow){
+    // 미리보기 text-shadow: 0 2px 10px rgba(...) — 슬라이드 크기만큼 같이 키운다
     ctx.shadowColor = "rgba(0,0,0," + (opt.shadowAlpha || 0.45) + ")";
-    ctx.shadowBlur = box.scale * 0.055;
-    ctx.shadowOffsetY = box.scale * 0.012;
+    ctx.shadowBlur = 0.0431 * m.W * sc;
+    ctx.shadowOffsetY = 0.0086 * m.W * sc;
   }
   ctx.fillStyle = settings.fg;
+  ctx.textBaseline = "middle";
+  ctx.textAlign = opt.align === "left" ? "left" : "center";
   for(var k = 0; k < lines.length; k++){
     ctx.fillText(lines[k], x, startY + lineH * k + lineH / 2);
   }
   ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
 }
+
+/* 파트 배지 — 미리보기 .slide-sec 과 같은 자리·크기 (left/top 5.5%, 글자 3.2%W, 알약 모양) */
+function badgeGeom(section, chorus){
+  var m = slideMetrics(settings.ratio);
+  var fs = m.badgeFont;
+  var tracking = chorus ? 0.03 : 0.01;    // .slide-sec letter-spacing
+  var padX = fs * 0.75, padY = fs * 0.30;
+  var border = 0.0043 * m.W;
+  var maxW = m.W * 0.60;
+  var inner = maxW - padX * 2 - border * 2;
+  var label = String(section == null ? "" : section);
+  var text = label, tw = textWidthIn(text, fs, true, tracking);
+  if(tw > inner){
+    while(text.length > 1 && textWidthIn(text + "…", fs, true, tracking) > inner) text = text.slice(0, -1);
+    text = text + "…";
+    tw = textWidthIn(text, fs, true, tracking);
+  }
+  var w = Math.min(maxW, tw + padX * 2 + border * 2);
+  var h = fs * 1.35 + padY * 2 + border * 2;
+  return { x: m.badgeX, y: m.badgeY, w: w, h: h, font: fs, radius: Math.min(w, h) / 2, border: border, text: text, tracking: tracking };
+}
+
+/* 슬라이드 번호 — 미리보기 .slide-num 과 같은 모양(오른쪽 아래 알약) */
+function drawCanvasNum(ctx, i, sc){
+  var m = slideMetrics(settings.ratio);
+  var px = m.numFont * sc;
+  var label = String(i + 1);
+  setCanvasFont(ctx, px, true);
+  var nw = ctx.measureText(label).width;
+  var nh = px * (m.numLineH + m.numPadY * 2);
+  var nwd = nw + px * m.numPadX * 2;
+  var off = px * m.numOffset;
+  var nx = m.W * sc - off - nwd, ny = m.H * sc - off - nh;
+  roundRectPath(ctx, nx, ny, nwd, nh, px * m.numRadius);
+  ctx.fillStyle = "rgba(0,0,0,.42)";
+  ctx.fill();
+  ctx.fillStyle = "#FFFFFF";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(label, nx + nwd / 2, ny + nh / 2);
+}
+
+/* 슬라이드 한 장을 무대 화면 그대로 캔버스에 그린다 */
 function drawSlideCanvas(ctx, s, i, opt){
-  var W = 10, H = slideHeightIn();
+  var m = slideMetrics(settings.ratio);
+  var W = m.W, H = m.H;
   var sc = opt.w / W;                       // 1인치 = sc 픽셀
   var tc = themeColors();
   var chorus = s.kind === "lyrics" && s.isChorus && !!settings.chorusEmphasis;
@@ -3442,60 +3586,46 @@ function drawSlideCanvas(ctx, s, i, opt){
     ctx.fillRect(0, 0, opt.w, opt.h);
   }
   if(chorus){
+    // 후렴구 강조 — 파트 색을 은은하게 깐 배경 + 위쪽 포인트 띠 (.slide-tint / .slide-bar)
     ctx.fillStyle = rgba(tc.accent, 0.14);
     ctx.fillRect(0, 0, opt.w, opt.h);
     ctx.fillStyle = tc.accent;
-    ctx.fillRect(0, 0, opt.w, H * 0.042 * sc);
+    ctx.fillRect(0, 0, opt.w, H * m.barHeight * sc);
   }
 
-  if(s.kind === "title"){
-    drawCanvasText(ctx, s.text,
-      { x: 0.8 * sc, y: H * 0.26 * sc, w: (W - 1.6) * sc, h: H * 0.4 * sc, scale: sc },
-      Math.min(60, settings.fontSize + 10),
-      { bold: true, align: "center", shadow: shadowOn, shadowAlpha: shadowAlpha, fit: true });
-    ctx.fillStyle = rgba(settings.fg, 0.55);
-    ctx.fillRect(W / 2 * sc - 0.7 * sc, H * 0.7 * sc, 1.4 * sc, Math.max(2, 0.055 * sc));
-  }else if(s.kind === "lyrics"){
-    var pad = hasBadge ? 0.3 : 0;
-    var size = fitFontSize(settings.fontSize, s.text, pad);
-    drawCanvasText(ctx, s.text,
-      { x: 0.6 * sc, y: (0.45 + pad) * sc, w: (W - 1.2) * sc, h: (H - 0.9 - pad) * sc, scale: sc },
-      size, { bold: !!settings.bold, align: settings.align, shadow: shadowOn, shadowAlpha: shadowAlpha });
+  if(s.kind === "title" || s.kind === "lyrics"){
+    // 미리보기와 같은 상자에 같은 글자 크기로 — 제목도 아래 가로줄 없이 가운데 그대로
+    var box = slideTextBox(settings.ratio, chorus);
+    box.scale = sc;
+    var base = s.kind === "title" ? Math.min(60, settings.fontSize + 10) : settings.fontSize;
+    var size = fitFontSize(base, s.text, hasBadge ? 0.3 : 0);
+    drawCanvasText(ctx, s.text, box, size, {
+      bold: s.kind === "title" || !!settings.bold,
+      align: s.kind === "title" ? "center" : settings.align,
+      shadow: shadowOn, shadowAlpha: shadowAlpha, fit: true
+    });
   }
 
   /* 왼쪽 위 파트 배지 */
   if(hasBadge){
-    var label = String(s.section || "");
-    var bw = Math.min(3.2, 0.62 + label.length * 0.13);
-    var bx = 0.42 * sc, by = 0.3 * sc, bwd = bw * sc, bhd = 0.34 * sc;
-    roundRectPath(ctx, bx, by, bwd, bhd, 0.14 * sc);
-    ctx.fillStyle = chorus ? tc.accent : tc.verseBg;
+    var g = badgeGeom(s.section, chorus);
+    var bx = g.x * sc, by = g.y * sc, bw = g.w * sc, bh = g.h * sc;
+    roundRectPath(ctx, bx, by, bw, bh, g.radius * sc);
+    ctx.fillStyle = chorus ? tc.accent : rgba(tc.verseBg, 0.94);
     ctx.fill();
     if(!chorus){
       ctx.strokeStyle = rgba(tc.verseLine, 0.7);
-      ctx.lineWidth = Math.max(1, 0.0075 * sc);
+      ctx.lineWidth = Math.max(1, g.border * sc);
       ctx.stroke();
     }
-    ctx.fillStyle = chorus ? "#FFFFFF" : tc.verseInk;
-    ctx.font = "800 " + (10 * sc / 72).toFixed(2) + 'px "' + settings.font + '", "Noto Sans KR", sans-serif';
+    setCanvasFont(ctx, g.font * sc, true, g.tracking);
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(label, bx + bwd / 2, by + bhd / 2 + 0.01 * sc, Math.max(4, bwd - 0.1 * sc));
+    ctx.fillStyle = chorus ? "#FFFFFF" : tc.verseInk;
+    ctx.fillText(g.text, bx + bw / 2, by + bh / 2 + g.font * sc * 0.01);
   }
 
-  /* 슬라이드 번호 — 아주 작게, 오른쪽 아래 */
-  var numTxt = String(i + 1);
-  ctx.font = "800 " + (9 * sc / 72).toFixed(2) + 'px "' + settings.font + '", "Noto Sans KR", sans-serif';
-  var nw = ctx.measureText(numTxt).width;
-  var nh = 0.2 * sc, nwd = nw + 0.16 * sc;
-  var nx = opt.w - 0.12 * sc - nwd, ny = opt.h - 0.12 * sc - nh;
-  roundRectPath(ctx, nx, ny, nwd, nh, nh / 2);
-  ctx.fillStyle = "rgba(0,0,0,.40)";
-  ctx.fill();
-  ctx.fillStyle = "rgba(255,255,255,.9)";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(numTxt, nx + nwd / 2, ny + nh / 2 + 0.005 * sc);
+  drawCanvasNum(ctx, i, sc);
 }
 /* 슬라이드 한 장 → PNG data URL (16:9 = 1920×1080, 4:3 = 1600×1200) */
 function slidePngDataUrl(s, i, img){
@@ -3538,15 +3668,19 @@ async function downloadPptx(){
     var W = 10, H = slideHeightIn();
     var bgColorHex = pptColor(settings.bg);
     var fgColorHex = pptColor(settings.fg);
-    var shadowOpt = settings.shadow ? { type: "outer", color: "000000", opacity: 0.5, blur: 8, offset: 3, angle: 90 } : null;
+    // 미리보기 text-shadow(0 2px 10px)를 슬라이드 크기로 키운 값 — 그림자도 같은 결로
+    var shadowOpt = settings.shadow ? { type: "outer", color: "000000", opacity: 0.45, blur: 31, offset: 6, angle: 90 } : null;
     var tc = themeColors();
     var noLine = { color: "000000", width: 0, transparency: 100 };
 
     function paintBackground(slide, chorus){
+      slide.background = { color: bgColorHex };
       if(bgImage){
-        slide.background = { data: bgImage.data };
-      }else{
-        slide.background = { color: bgColorHex };
+        // 미리보기 background-size:cover 와 같게 — 비율을 지키며 꽉 채우고 넘치는 부분은 잘라 낸다
+        slide.addImage({
+          data: bgImage.data, x: 0, y: 0, w: W, h: H,
+          sizing: { type: "cover", w: W, h: H }
+        });
       }
       if(bgImage && settings.dim > 0){
         slide.addShape(pptx.ShapeType.rect, {
@@ -3563,25 +3697,56 @@ async function downloadPptx(){
           line: noLine
         });
         slide.addShape(pptx.ShapeType.rect, {
-          x: 0, y: 0, w: W, h: Math.round(H * 0.022 * 1000) / 1000,
+          x: 0, y: 0, w: W, h: Math.round(slideMetrics(settings.ratio).barHeight * H * 1000) / 1000,
           fill: { color: pptColor(tc.accent) },
           line: noLine
         });
       }
     }
 
-    /* 왼쪽 위 파트 배지 — 1절은 차분한 배지, 후렴은 파트 색으로 눈에 띄게 */
-    function addSectionBadge(slide, sec, chorus){
-      var label = String(sec || "");
-      if(!label) return;
-      var bw = Math.min(3.2, 0.62 + label.length * 0.13);
+    /* 오른쪽 아래 슬라이드 번호 — 미리보기·이미지 슬라이드와 같은 자리·모양 */
+    function addSlideNumber(slide, idx){
+      var m = slideMetrics(settings.ratio);
+      var nf = m.numFont;
+      var label = String(idx + 1);
+      var w = textWidthIn(label, nf, true) + nf * m.numPadX * 2;
+      var h = nf * (m.numLineH + m.numPadY * 2);
+      var off = nf * m.numOffset;
       slide.addText(label, {
-        shape: pptx.ShapeType.roundRect, rectRadius: 0.14,
-        x: 0.42, y: 0.3, w: bw, h: 0.34,
-        fill: { color: pptColor(chorus ? tc.accent : tc.verseBg) },
-        line: { color: pptColor(chorus ? tc.accent : tc.verseLine), width: 0.75, transparency: chorus ? 100 : 30 },
+        shape: pptx.ShapeType.roundRect, rectRadius: nf * m.numRadius,
+        x: m.W - off - w, y: m.H - off - h, w: w, h: h,
+        fill: { color: "000000", transparency: 58 },
+        line: noLine,
         align: "center", valign: "mid",
-        fontSize: 10, bold: true,
+        fontSize: Math.round(nf * 72 * 10) / 10, bold: true, color: "FFFFFF",
+        fontFace: settings.font, margin: 0, fit: "shrink"
+      });
+    }
+
+    /* 글자 편집 가능 — 미리보기와 같은 상자·글자 크기·줄 간격(1.2)으로 놓는다 */
+    function textBoxOpts(box, size, align, bold){
+      return {
+        x: box.x, y: box.y, w: box.w, h: box.h,
+        align: align, valign: "mid",
+        fontSize: Math.round(size * 10) / 10, bold: !!bold, color: fgColorHex, fontFace: settings.font,
+        lineSpacing: Math.round(size * 1.2 * 100) / 100,
+        charSpacing: Math.round(size * -0.01 * 100) / 100,
+        margin: 0,
+        shadow: shadowOpt || undefined
+      };
+    }
+
+    /* 왼쪽 위 파트 배지 — 미리보기 .slide-sec 과 같은 자리·크기 (알약 모양, 글자 3.2%W) */
+    function addSectionBadge(slide, sec, chorus){
+      var g = badgeGeom(sec, chorus);
+      slide.addText(g.text, {
+        shape: pptx.ShapeType.roundRect, rectRadius: g.radius,
+        x: g.x, y: g.y, w: g.w, h: g.h,
+        fill: { color: pptColor(chorus ? tc.accent : tc.verseBg), transparency: chorus ? 0 : 6 },
+        line: { color: pptColor(chorus ? tc.accent : tc.verseLine), width: Math.round(g.border * 72 * 100) / 100, transparency: chorus ? 0 : 30 },
+        align: "center", valign: "mid",
+        fontSize: Math.round(g.font * 72 * 10) / 10, bold: true,
+        charSpacing: Math.round(g.font * 72 * g.tracking * 100) / 100,
         color: pptColor(chorus ? "#FFFFFF" : tc.verseInk),
         fontFace: settings.font, margin: 0, fit: "shrink"
       });
@@ -3605,42 +3770,28 @@ async function downloadPptx(){
     if(exportImage){
       await addImageSlides();
     }else{
-    list.forEach(function(s){
+    list.forEach(function(s, idx){
       var slide = pptx.addSlide();
       var chorus = s.kind === "lyrics" && s.isChorus && !!settings.chorusEmphasis;
       paintBackground(slide, chorus);
+      addSlideNumber(slide, idx);
 
       if(s.kind === "blank") return;
 
+      var box = slideTextBox(settings.ratio, chorus);
+      var hasBadge = !!s.section && !!settings.showSections;
+
       if(s.kind === "title"){
-        var ts = Math.min(60, settings.fontSize + 10);
-        slide.addText(s.text, {
-          x: 0.8, y: H * 0.26, w: W - 1.6, h: H * 0.4,
-          align: "center", valign: "mid",
-          fontSize: ts, bold: true, color: fgColorHex, fontFace: settings.font,
-          fit: "shrink", margin: 0,
-          shadow: shadowOpt || undefined
-        });
-        slide.addShape(pptx.ShapeType.rect, {
-          x: W / 2 - 0.7, y: H * 0.7, w: 1.4, h: 0.055,
-          fill: { color: fgColorHex, transparency: 45 },
-          line: noLine
-        });
+        // 미리보기처럼 아래 가로줄 없이, 같은 상자 가운데에 같은 크기로
+        var ts = fitFontSize(Math.min(60, settings.fontSize + 10), s.text, 0);
+        slide.addText(s.text, textBoxOpts(box, ts, "center", true));
         return;
       }
 
-      var hasBadge = !!s.section && !!settings.showSections;
       if(hasBadge) addSectionBadge(slide, s.section, chorus);
-      var pad = hasBadge ? 0.3 : 0;
-      var size = fitFontSize(settings.fontSize, s.text, pad);
-      slide.addText(s.text, {
-        x: 0.6, y: 0.45 + pad, w: W - 1.2, h: H - 0.9 - pad,
-        align: settings.align, valign: "mid",
-        fontSize: Math.round(size), bold: !!settings.bold, color: fgColorHex,
-        fontFace: settings.font, lineSpacingMultiple: 1.2,
-        fit: "shrink", margin: 0,
-        shadow: shadowOpt || undefined
-      });
+      var size = fitFontSize(settings.fontSize, s.text, hasBadge ? 0.3 : 0);
+      slide.addText(s.text, textBoxOpts(box, size, settings.align, !!settings.bold));
+
     });
     }
 
@@ -3717,6 +3868,30 @@ window.__lyricppt = {
   setSplit: function(on){ split2up = !!on; var el = $("#split2up"); if(el) el.checked = split2up; renderThumbs(); },
   slides: function(){ return buildSlideList(); },
   download: downloadPptx,
+  /* 검사용 — 캔버스가 슬라이드를 어떤 숫자로 그리는지 (미리보기와 견줄 때 쓴다) */
+  layout: function(i){
+    i = i == null ? 0 : i;
+    var s = deck[i]; if(!s) return null;
+    var m = slideMetrics(settings.ratio);
+    var sc = 192;
+    var chorus = s.kind === "lyrics" && s.isChorus && !!settings.chorusEmphasis;
+    var hasBadge = s.kind === "lyrics" && !!s.section && !!settings.showSections;
+    var box = slideTextBox(settings.ratio, chorus); box.scale = sc;
+    var base = s.kind === "title" ? Math.min(60, settings.fontSize + 10) : settings.fontSize;
+    var size = fitFontSize(base, s.text, hasBadge ? 0.3 : 0);
+    var ctx = document.createElement("canvas").getContext("2d");
+    setCanvasFont(ctx, size * (sc / 72), s.kind === "title" || !!settings.bold);
+    var lines = wrapCanvasText(ctx, s.text, box.w * sc);
+    var lineHin = size / 72 * m.lineHeight;
+    return {
+      kind: s.kind, chorus: chorus, box: { x: box.x, y: box.y, w: box.w, h: box.h },
+      size: size, lines: lines, lineHin: lineHin,
+      topIn: box.y + (box.h - lines.length * lineHin) / 2,
+      textHin: lines.length * lineHin,
+      badge: hasBadge ? badgeGeom(s.section, chorus) : null,
+      numFont: m.numFont
+    };
+  },
   parse: parseLyrics,
   addFiles: addFiles
 };

@@ -298,10 +298,31 @@ kbd{font-family:inherit;font-size:11px;font-weight:700;background:#fff;border:1p
 .clip-chip button:hover{background:var(--brand);color:#fff}
 .clip-chip button.x{background:transparent;padding:2px 5px;font-size:14px;line-height:1}
 .clip-chip button.x:hover{background:transparent;color:var(--brand-600)}
+.merge-bar{
+  display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;
+  background:var(--brand-soft);border:1px solid #DED7FF;color:var(--brand);
+  border-radius:999px;padding:2px 4px 2px 11px;font-size:11.5px;font-weight:800;letter-spacing:-.01em;
+}
+.merge-bar .count{white-space:nowrap}
+.merge-bar button{
+  border:0;border-radius:999px;height:26px;padding:0 10px;background:#fff;color:var(--brand);
+  font:inherit;font-size:11.5px;font-weight:800;line-height:1;cursor:pointer;transition:background .15s,color .15s;
+}
+.merge-bar button.copy{background:#fff;color:var(--brand);border:1px solid rgba(91,75,224,.28)}
+.merge-bar button.copy:hover{background:rgba(91,75,224,.10)}
+.merge-bar button.go{background:var(--brand);color:#fff}
+.merge-bar button.go:hover:not(:disabled){background:var(--brand-600)}
+.merge-bar button.go:disabled{background:#fff;color:var(--faint);cursor:default}
+.merge-bar button.clear{background:transparent;padding:0 8px}
+.merge-bar button.clear:hover{background:rgba(91,75,224,.12)}
 .slide-rows{display:flex;flex-direction:column;gap:12px}
 .slide-row{border:1px solid var(--line);border-radius:16px;background:#FCFCFF;padding:10px 12px 12px;transition:border-color .15s, box-shadow .15s, background .15s}
 .slide-row:focus-within{border-color:#C9C2F5;background:#fff;box-shadow:0 0 0 3px rgba(91,75,224,.08)}
 .slide-row.just-added{border-color:var(--brand);box-shadow:0 0 0 3px rgba(91,75,224,.14)}
+.slide-row.is-selected{border-color:#B4A9F2;background:#F8F6FF;box-shadow:0 0 0 3px rgba(91,75,224,.10)}
+.slide-row.is-selected:focus-within{border-color:var(--brand);background:#fff}
+.slide-row.just-moved{border-color:var(--brand);background:#FBFAFF;box-shadow:0 0 0 3px rgba(91,75,224,.16)}
+.row-check{flex:none;width:18px;height:18px;margin:0 1px 0 0;border-radius:5px;accent-color:var(--brand);cursor:pointer}
 .row-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:9px}
 .row-num{flex:none;font-size:11.5px;font-weight:850;color:var(--brand);background:var(--brand-soft);border-radius:999px;padding:2px 9px;letter-spacing:-.01em}
 .row-kind{
@@ -338,12 +359,20 @@ kbd{font-family:inherit;font-size:11px;font-weight:700;background:#fff;border:1p
   padding:4px 11px;border-radius:999px;margin-left:2px;
 }
 .toast .toast-act:hover{background:rgba(255,255,255,.3)}
+@media(prefers-reduced-motion:reduce){
+  .slide-row{transition:none}
+  .row-preview .slide,.slide{transition:none}
+}
 @media(max-width:720px){
   .row-body{grid-template-columns:1fr;gap:9px}
   .row-kind{flex:1;min-width:0}
-  .row-tools{margin-left:0;width:100%;justify-content:flex-start}
+  .row-tools{margin-left:0;width:100%;justify-content:flex-start;gap:4px}
+  .row-tools .btn{padding:0 8px;font-size:11px}
+  .row-tools .btn.icon{width:28px}
   .row-text{font-size:16px;min-height:78px}
   .mode-bar .mini-hint{min-width:100%}
+  .merge-bar{flex:1 0 100%;border-radius:14px;padding:5px 6px 5px 11px;gap:5px;row-gap:6px;justify-content:flex-start}
+  .merge-bar button{padding:0 9px;font-size:11px}
 }
 
 /* ---------- style options ---------- */
@@ -583,7 +612,7 @@ footer .tiny{font-size:11.5px;margin-top:2px}
             <button type="button" data-mode="pages" aria-pressed="true">페이지별 편집</button>
             <button type="button" data-mode="text" aria-pressed="false">전체 텍스트</button>
           </div>
-          <span class="mini-hint" id="modeHint">슬라이드마다 바로 옆에서 고치고, 복사·붙여넣기·삭제할 수 있어요.</span>
+          <span class="mini-hint" id="modeHint">슬라이드마다 바로 옆에서 고치고, 복사·붙여넣기·삭제·합치기할 수 있어요.</span>
         </div>
 
         <div class="field song-title-row">
@@ -595,6 +624,12 @@ footer .tiny{font-size:11.5px;margin-top:2px}
         <div id="pagesPane">
           <div class="rows-toolbar">
             <span class="meta" id="rowsMeta">슬라이드 0장</span>
+            <span class="merge-bar" id="mergeBar" hidden>
+              <span class="count" id="mergeCount">0장 선택됨</span>
+              <button type="button" class="copy" id="mergeCopy">선택 복사</button>
+              <button type="button" class="go" id="mergeGo" disabled>하나로 합치기</button>
+              <button type="button" class="clear" id="mergeClear">선택 해제</button>
+            </span>
             <span class="clip-chip" id="clipChip" hidden>
               <span id="clipLabel">슬라이드 복사됨</span>
               <button type="button" id="clipPaste">붙여넣기</button>
@@ -1886,9 +1921,12 @@ var slidesEl = $("#slides"), slidePill = $("#slidePill");
 var editorStats = $("#editorStats");
 var rowsEl = $("#slideRows"), rowsMeta = $("#rowsMeta"), rowsEmpty = $("#rowsEmpty");
 var clipChip = $("#clipChip"), clipLabel = $("#clipLabel");
+var mergeBar = $("#mergeBar"), mergeCount = $("#mergeCount");
+var mergeGo = $("#mergeGo"), mergeClearBtn = $("#mergeClear"), mergeCopyBtn = $("#mergeCopy");
 
 var deck = [];
-var clip = null;                       // 복사해 둔 슬라이드
+var copiedSlides = [];                 // 복사해 둔 슬라이드들 (1장 이상, 순서대로)
+var mergeIds = [];                     // 합치기 위해 체크해 둔 슬라이드 id (deck 순서로 정리)
 var step3Mode = store.get("lp_step3_mode", "pages") === "text" ? "text" : "pages";
 
 function splitLines(text){
@@ -2364,11 +2402,20 @@ function rowLinesText(s){
 }
 function slideRow(s, i){
   var row = document.createElement("div");
-  row.className = "slide-row" + (s.kind === "blank" ? " is-blank" : "");
+  var picked = mergeIds.indexOf(s.id) >= 0;
+  row.className = "slide-row" + (s.kind === "blank" ? " is-blank" : "") + (picked ? " is-selected" : "");
   row.setAttribute("data-id", s.id);
 
   var head = document.createElement("div");
   head.className = "row-head";
+
+  var check = document.createElement("input");
+  check.type = "checkbox";
+  check.className = "row-check";
+  check.setAttribute("data-role", "select");
+  check.setAttribute("aria-label", (i + 1) + "번 슬라이드를 합칠 슬라이드로 선택");
+  check.title = "합칠 슬라이드 선택 (2장 이상 고르면 하나로 합쳐요)";
+  check.checked = picked;
 
   var num = document.createElement("span");
   num.className = "row-num";
@@ -2388,12 +2435,14 @@ function slideRow(s, i){
   tools.className = "row-tools";
   tools.innerHTML =
     '<button type="button" class="btn tiny ghost" data-act="copy">복사</button>' +
-    '<button type="button" class="btn tiny ghost" data-act="paste"' + (clip ? "" : " hidden") + ">붙여넣기</button>" +
+    '<button type="button" class="btn tiny ghost" data-act="paste"' + (copiedSlides.length ? "" : " hidden") + ">붙여넣기</button>" +
     '<button type="button" class="btn tiny ghost icon" data-act="up" title="위로" aria-label="위로"' + (i === 0 ? " disabled" : "") + ">↑</button>" +
     '<button type="button" class="btn tiny ghost icon" data-act="down" title="아래로" aria-label="아래로"' + (i === deck.length - 1 ? " disabled" : "") + ">↓</button>" +
+    '<button type="button" class="btn tiny ghost" data-act="mergeDown" title="아래 슬라이드와 하나로 합치기" aria-label="아래 슬라이드와 하나로 합치기"' + (i === deck.length - 1 ? " hidden" : "") + ">합치기 ↓</button>" +
     '<button type="button" class="btn tiny ghost" data-act="add" title="이 슬라이드 아래에 빈 슬라이드">+ 추가</button>' +
     '<button type="button" class="btn tiny row-del" data-act="del">삭제</button>';
 
+  head.appendChild(check);
   head.appendChild(num);
   head.appendChild(sel);
   head.appendChild(lines);
@@ -2452,6 +2501,7 @@ function renderRows(){
   deck.forEach(function(s, i){ rowsEl.appendChild(slideRow(s, i)); });
   updateStats();
   updateClipUI();
+  updateMergeUI();
 }
 
 function renderSlides(){
@@ -2520,7 +2570,7 @@ function setMode(m){
   $("#pagesPane").hidden = step3Mode !== "pages";
   $("#textPane").hidden = step3Mode !== "text";
   $("#modeHint").textContent = step3Mode === "pages"
-    ? "슬라이드마다 바로 옆에서 고치고, 복사·붙여넣기·삭제할 수 있어요."
+    ? "슬라이드마다 바로 옆에서 고치고, 복사·붙여넣기·삭제·합치기할 수 있어요."
     : "가사 전체를 한 번에 고치고 1·2·3·4줄씩 나눌 수 있어요. 바꾸면 페이지별 편집에도 그대로 반영돼요.";
   if(step3Mode === "pages") renderRows(); else renderGrid();
   requestAnimationFrame(fitPreviews);
@@ -2531,32 +2581,61 @@ $("#modeSeg").addEventListener("click", function(e){
 });
 
 /* ---------- 복사 · 붙여넣기 · 삭제 · 추가 · 순서 ---------- */
+function copySnapshot(s){
+  return { kind: s.kind, text: s.text, section: s.section, song: s.song };
+}
 function updateClipUI(){
+  var n = copiedSlides.length;
   if(clipChip){
-    clipChip.hidden = !clip;
-    if(clip){
-      var name = clip.kind === "title" ? "곡 제목" : clip.kind === "blank" ? "빈 면" : (clip.section || "가사");
+    clipChip.hidden = !n;
+    if(n > 1){
+      clipLabel.textContent = n + "장 복사됨";
+    }else if(n === 1){
+      var c = copiedSlides[0];
+      var name = c.kind === "title" ? "곡 제목" : c.kind === "blank" ? "빈 면" : (c.section || "가사");
       clipLabel.textContent = name + " 슬라이드 복사됨";
     }
   }
-  $$('[data-act="paste"]', rowsEl).forEach(function(b){ b.hidden = !clip; });
+  $$('[data-act="paste"]', rowsEl).forEach(function(b){ b.hidden = !n; });
 }
 function copySlide(i){
   var s = deck[i];
   if(!s) return;
-  clip = { kind: s.kind, text: s.text, section: s.section, song: s.song };
+  copiedSlides = [copySnapshot(s)];
   updateClipUI();
   toast((i + 1) + "번 슬라이드를 복사했어요. 붙여넣을 자리의 '붙여넣기'를 누르세요.", "ok");
 }
+/* 체크해 둔 슬라이드들을 한 번에 복사한다 (슬라이드 순서 그대로) */
+function copySelected(){
+  normalizeMergeSel();
+  if(!mergeIds.length){ toast("복사할 슬라이드를 먼저 선택해 주세요."); return 0; }
+  var picked = [];
+  deck.forEach(function(s){ if(mergeIds.indexOf(s.id) >= 0) picked.push(copySnapshot(s)); });
+  if(!picked.length) return 0;
+  copiedSlides = picked;
+  updateClipUI();
+  toast(picked.length + "장을 복사했어요. 붙여넣을 자리의 '붙여넣기'를 누르세요.", "ok");
+  return picked.length;
+}
 function pasteSlide(at){
-  if(!clip) return;
-  var s = newSlide({ kind: clip.kind, text: clip.text, section: clip.section, song: clip.song });
+  var n = copiedSlides.length;
+  if(!n) return;
   at = Math.max(0, Math.min(deck.length, at));
-  deck.splice(at, 0, s);
+  var made = copiedSlides.map(function(c){
+    return newSlide({ kind: c.kind, text: c.text, section: c.section, song: c.song });   // 서로 따로 고칠 수 있는 복제본
+  });
+  deck.splice.apply(deck, [at, 0].concat(made));
   afterDeckChange();
-  toast("붙여넣었어요 · " + (at + 1) + "번 슬라이드", "ok");
-  var row = rowsEl.querySelector('.slide-row[data-id="' + s.id + '"]');
-  if(row) row.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  toast(n > 1 ? (n + "장을 " + at + "번 아래에 붙여넣었어요") : ("붙여넣었어요 · " + (at + 1) + "번 슬라이드"), "ok");
+  var firstRow = null;
+  made.forEach(function(s){
+    var row = rowsEl.querySelector('.slide-row[data-id="' + s.id + '"]');
+    if(!row) return;
+    if(!firstRow) firstRow = row;
+    row.classList.add("just-added");
+    setTimeout(function(){ row.classList.remove("just-added"); }, 1400);
+  });
+  if(firstRow) firstRow.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 function deleteSlide(i){
   var s = deck[i];
@@ -2587,13 +2666,160 @@ function addBlankAt(i){
     if(sel) setTimeout(function(){ sel.focus(); }, 80);
   }
 }
+/* ↑↓ 이동 — FLIP 애니메이션 (옮겨진 자리를 눈으로 따라오게) */
+var MOVE_MS = 260, MOVE_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+function prefersReducedMotion(){
+  return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
+function clearMoveStyles(el){
+  el.style.transition = "";
+  el.style.transform = "";
+  el.style.willChange = "";
+}
 function moveSlide(i, dir){
   var j = i + dir;
   if(j < 0 || j >= deck.length) return;
+  var animate = !prefersReducedMotion();
+  var before = {}, scroll0 = window.pageYOffset || 0;
+  if(animate){
+    $$(".slide-row", rowsEl).forEach(function(el){ before[el.getAttribute("data-id")] = el.getBoundingClientRect().top; });
+  }
   var t = deck[i]; deck[i] = deck[j]; deck[j] = t;
   afterDeckChange();
   var row = rowsEl.querySelector('.slide-row[data-id="' + deck[j].id + '"]');
-  if(row) row.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  if(!row) return;
+
+  if(animate){
+    // 화면 밖으로 밀려났으면 먼저 보이는 자리로 데려온다 (스크롤한 만큼 좌표를 보정)
+    var box = row.getBoundingClientRect();
+    if(box.top < 96 || box.bottom > window.innerHeight - 8){ row.scrollIntoView({ block: "nearest", behavior: "auto" }); }
+    var shift = (window.pageYOffset || 0) - scroll0;
+    $$(".slide-row", rowsEl).forEach(function(el){
+      var y0 = before[el.getAttribute("data-id")];
+      if(y0 === undefined) return;
+      var d = y0 - (el.getBoundingClientRect().top + shift);
+      if(Math.abs(d) < 1) return;                // 제자리인 줄은 건드리지 않는다
+      el.style.transition = "none";
+      el.style.willChange = "transform";
+      el.style.transform = "translateY(" + d.toFixed(1) + "px)";
+      void el.offsetHeight;                      // 되돌릴 출발점을 확정
+      el.style.transition = "transform " + MOVE_MS + "ms " + MOVE_EASE;
+      el.style.transform = "translateY(0)";
+      var done = function(ev){
+        if(ev && ev.propertyName && ev.propertyName !== "transform") return;
+        el.removeEventListener("transitionend", done);
+        clearMoveStyles(el);
+      };
+      el.addEventListener("transitionend", done);
+      setTimeout(done, MOVE_MS + 160);           // transitionend 가 안 올 때 대비
+    });
+  }else{
+    row.scrollIntoView({ block: "nearest", behavior: "auto" });
+  }
+
+  // 옮겨진 슬라이드에 잠깐 포인트 링을 둘러 어디로 갔는지 보이게
+  row.classList.add("just-moved");
+  setTimeout(function(){ row.classList.remove("just-moved"); }, 450);
+}
+
+/* ---------- 슬라이드 합치기 ---------- */
+function normalizeMergeSel(){
+  var order = {};
+  deck.forEach(function(s, i){ order[s.id] = i; });
+  mergeIds = mergeIds.filter(function(id){ return order[id] !== undefined; });
+  mergeIds.sort(function(a, b){ return order[a] - order[b]; });
+}
+function updateMergeUI(){
+  normalizeMergeSel();
+  var n = mergeIds.length;
+  if(mergeBar){
+    mergeBar.hidden = n === 0;
+    mergeCount.textContent = n + "장 선택됨";
+    mergeGo.disabled = n < 2;
+    mergeGo.textContent = "하나로 합치기";
+  }
+  $$(".slide-row", rowsEl).forEach(function(row){
+    var on = mergeIds.indexOf(row.getAttribute("data-id")) >= 0;
+    row.classList.toggle("is-selected", on);
+    var cb = row.querySelector(".row-check");
+    if(cb && cb.checked !== on) cb.checked = on;
+  });
+}
+function setMergeSel(id, on){
+  if(!id) return;
+  var at = mergeIds.indexOf(id);
+  if(on && at < 0) mergeIds.push(id);
+  else if(!on && at >= 0) mergeIds.splice(at, 1);
+  updateMergeUI();
+}
+function clearMergeSel(){
+  if(!mergeIds.length) return;
+  mergeIds = [];
+  updateMergeUI();
+}
+/* 고른 슬라이드들(deck 순서)을 첫 번째 슬라이드 한 장으로 합친다 */
+function mergeSlides(ids){
+  var idxs = [];
+  (ids || []).forEach(function(id){
+    for(var k = 0; k < deck.length; k++){
+      if(deck[k].id === id){ if(idxs.indexOf(k) < 0) idxs.push(k); break; }
+    }
+  });
+  idxs.sort(function(a, b){ return a - b; });
+  if(idxs.length < 2) return null;
+
+  var snapshot = deck.map(function(s){ return Object.assign({}, s); });   // 되돌리기용
+  var first = deck[idxs[0]];
+  var lines = [];
+  idxs.forEach(function(i){
+    var s = deck[i];
+    if(s.kind === "blank") return;
+    splitLines(s.text).forEach(function(line){ lines.push(line); });
+  });
+  // 첫 슬라이드의 종류·파트·곡을 물려받는다 (빈 면이었는데 합칠 가사가 있으면 가사로 승격)
+  var kind = first.kind === "blank" && lines.length ? "lyrics" : first.kind;
+  var merged = newSlide({
+    id: first.id, kind: kind, text: lines.join("\n"),
+    section: kind === "lyrics" ? first.section : "", song: first.song
+  });
+
+  var next = [];
+  deck.forEach(function(s, i){
+    if(i === idxs[0]){ next.push(merged); return; }
+    if(idxs.indexOf(i) >= 0) return;                       // 나머지 고른 슬라이드는 사라진다
+    next.push(s);
+  });
+  deck = next;
+  mergeIds = [];
+  afterDeckChange();
+
+  var at = idxs[0] + 1, count = idxs.length;
+  var row = rowsEl.querySelector('.slide-row[data-id="' + merged.id + '"]');
+  if(row){
+    row.classList.add("just-moved");
+    setTimeout(function(){ row.classList.remove("just-moved"); }, 450);
+    row.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+  toast(count + "장을 1장으로 합쳤어요 · " + at + "번 슬라이드", null, {
+    label: "되돌리기",
+    fn: function(){
+      deck = snapshot.map(function(s){ return Object.assign({}, s); });
+      mergeIds = [];
+      afterDeckChange();
+      toast("합치기 전으로 되돌렸어요.", "ok");
+    }
+  });
+  return merged;
+}
+function mergeSelected(){
+  normalizeMergeSel();
+  if(mergeIds.length < 2){ toast("합치려면 슬라이드를 2장 이상 선택해 주세요."); return null; }
+  return mergeSlides(mergeIds.slice());
+}
+function mergeWithNext(i){
+  var a = deck[i], b = deck[i + 1];
+  if(!a || !b) return null;
+  return mergeSlides([a.id, b.id]);
 }
 
 rowsEl.addEventListener("click", function(e){
@@ -2611,7 +2837,12 @@ rowsEl.addEventListener("click", function(e){
   else if(act === "add") addBlankAt(i + 1);
   else if(act === "up") moveSlide(i, -1);
   else if(act === "down") moveSlide(i, 1);
+  else if(act === "mergeDown") mergeWithNext(i);
 });
+
+mergeGo.addEventListener("click", function(){ mergeSelected(); });
+mergeCopyBtn.addEventListener("click", copySelected);
+mergeClearBtn.addEventListener("click", clearMergeSel);
 
 rowsEl.addEventListener("input", function(e){
   var ta = e.target;
@@ -2626,7 +2857,13 @@ rowsEl.addEventListener("input", function(e){
 
 rowsEl.addEventListener("change", function(e){
   var sel = e.target;
-  if(!sel || sel.getAttribute("data-role") !== "kind") return;
+  if(!sel) return;
+  if(sel.getAttribute("data-role") === "select"){
+    var cbRow = sel.closest(".slide-row");
+    setMergeSel(cbRow && cbRow.getAttribute("data-id"), sel.checked);
+    return;
+  }
+  if(sel.getAttribute("data-role") !== "kind") return;
   var row = sel.closest(".slide-row");
   var s = row ? slideById(row.getAttribute("data-id")) : null;
   if(!s) return;
@@ -2671,7 +2908,7 @@ $("#addSlideTop").addEventListener("click", function(){
 });
 $("#clipPaste").addEventListener("click", function(){ pasteSlide(deck.length); });
 $("#clipClear").addEventListener("click", function(){
-  clip = null;
+  copiedSlides = [];
   updateClipUI();
   toast("복사해 둔 슬라이드를 지웠어요.");
 });
@@ -3143,6 +3380,9 @@ window.__lyricppt = {
   group: function(n){ lyricsInput.value = layoutLyrics(lyricsInput.value, n); deck = deckFromText(lyricsInput.value, false); renderSlides(); },
   deck: function(){ return deck.map(function(s){ return { id: s.id, kind: s.kind, section: s.section, song: s.song, text: s.text }; }); },
   copy: copySlide, paste: pasteSlide, del: deleteSlide, addSlide: addBlankAt, move: moveSlide,
+  select: setMergeSel, clearSelect: clearMergeSel, selected: function(){ return mergeIds.slice(); },
+  merge: mergeSelected, mergeDown: mergeWithNext, mergeSlides: mergeSlides,
+  copySelected: copySelected, clip: function(){ return copiedSlides.map(function(c){ return [c.kind, c.text.replace(/\n/g, " | ")]; }); },
   setMode: setMode, text: function(){ return deckToText(); },
   sections: function(t){ return parseSections(t === undefined ? lyricsInput.value : t); },
   insertSection: insertSection,

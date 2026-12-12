@@ -792,6 +792,7 @@ async function saveKey(silent){
     return true;
   }
   renderKeyUI();
+  setKeyStatus("키가 정상이에요. 쓸 수 있는 모델 " + modelSync.models.length + "개 중 " + model + " 을(를) 골랐어요.", "ok");
   if(!silent) toast("연결됐어요 · " + model, "ok");
   return true;
 }

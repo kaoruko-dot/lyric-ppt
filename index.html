@@ -281,6 +281,71 @@ kbd{font-family:inherit;font-size:11px;font-weight:700;background:#fff;border:1p
   .slides-empty{flex:1 0 100%}
 }
 
+/* ---------- step3 : 페이지별 1:1 편집 ---------- */
+.mode-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.mode-seg button{min-width:92px}
+.mode-bar .mini-hint{flex:1;min-width:150px;line-height:1.5}
+.song-title-row{margin-bottom:16px}
+.rows-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.rows-toolbar .meta{font-size:12.5px;font-weight:750;color:var(--ink-2);letter-spacing:-.01em}
+.rows-toolbar .spacer{flex:1}
+.clip-chip{
+  display:inline-flex;align-items:center;gap:6px;
+  background:var(--brand-soft);border:1px solid #DED7FF;color:var(--brand);
+  border-radius:999px;padding:3px 5px 3px 11px;font-size:11.5px;font-weight:750;letter-spacing:-.01em;
+}
+.clip-chip button{border:0;background:#fff;color:var(--brand);border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:800;line-height:1.5}
+.clip-chip button:hover{background:var(--brand);color:#fff}
+.clip-chip button.x{background:transparent;padding:2px 5px;font-size:14px;line-height:1}
+.clip-chip button.x:hover{background:transparent;color:var(--brand-600)}
+.slide-rows{display:flex;flex-direction:column;gap:12px}
+.slide-row{border:1px solid var(--line);border-radius:16px;background:#FCFCFF;padding:10px 12px 12px;transition:border-color .15s, box-shadow .15s, background .15s}
+.slide-row:focus-within{border-color:#C9C2F5;background:#fff;box-shadow:0 0 0 3px rgba(91,75,224,.08)}
+.slide-row.just-added{border-color:var(--brand);box-shadow:0 0 0 3px rgba(91,75,224,.14)}
+.row-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:9px}
+.row-num{flex:none;font-size:11.5px;font-weight:850;color:var(--brand);background:var(--brand-soft);border-radius:999px;padding:2px 9px;letter-spacing:-.01em}
+.row-kind{
+  flex:none;width:auto;min-width:100px;height:32px;padding:0 28px 0 10px;font-size:12.5px;font-weight:700;border-radius:9px;
+  background-position:right 8px center;
+}
+.row-lines{font-size:11px;color:var(--faint);font-weight:700;letter-spacing:-.01em}
+.row-tools{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-left:auto}
+.row-tools .btn{height:30px;padding:0 9px;font-size:11.5px;border-radius:8px;font-weight:700}
+.row-tools .btn.icon{width:30px;padding:0;font-size:13px;line-height:1}
+.row-tools .btn.icon:disabled{opacity:.32;cursor:default}
+.row-tools .btn.row-del{color:var(--err);border-color:#F0D3D9;background:#fff}
+.row-tools .btn.row-del:hover{background:var(--err-soft);border-color:#E7BDC6}
+.row-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(196px,34%);gap:12px;align-items:start}
+.row-edit{min-width:0}
+.row-text{
+  width:100%;min-height:92px;resize:vertical;border:1px solid var(--line);border-radius:10px;
+  padding:9px 11px;font-size:14.5px;line-height:1.65;letter-spacing:-.01em;background:#fff;
+  transition:border-color .15s, box-shadow .15s;
+}
+.row-text:hover{border-color:#D6D8E8}
+.row-text:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px rgba(91,75,224,.13)}
+.row-text:disabled{background:#F2F3F9;color:var(--faint);cursor:not-allowed;border-style:dashed}
+.row-text::placeholder{color:#A6AABA}
+.row-preview{min-width:0}
+.row-preview .slide{width:100%}
+.rows-empty{
+  border:1.5px dashed #DDDEEC;border-radius:14px;padding:30px 18px;text-align:center;
+  color:var(--faint);font-size:12.5px;line-height:1.7;background:#FCFCFF;
+}
+.rows-empty b{display:block;color:var(--ink-2);font-size:13.5px;margin-bottom:2px}
+.toast .toast-act{
+  border:0;background:rgba(255,255,255,.16);color:#fff;font:inherit;font-weight:800;
+  padding:4px 11px;border-radius:999px;margin-left:2px;
+}
+.toast .toast-act:hover{background:rgba(255,255,255,.3)}
+@media(max-width:720px){
+  .row-body{grid-template-columns:1fr;gap:9px}
+  .row-kind{flex:1;min-width:0}
+  .row-tools{margin-left:0;width:100%;justify-content:flex-start}
+  .row-text{font-size:16px;min-height:78px}
+  .mode-bar .mini-hint{min-width:100%}
+}
+
 /* ---------- style options ---------- */
 .opt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:16px}
 .opt{display:flex;flex-direction:column;gap:7px;min-width:0}
@@ -351,11 +416,12 @@ footer .tiny{font-size:11.5px;margin-top:2px}
 .linklike:hover{color:var(--ink-2)}
 .toast{
   position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,14px);
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;
   background:#14161F;color:#fff;font-size:13px;font-weight:600;letter-spacing:-.01em;
   padding:11px 18px;border-radius:999px;box-shadow:0 12px 30px -10px rgba(0,0,0,.5);
   opacity:0;pointer-events:none;transition:opacity .2s, transform .2s;z-index:100;max-width:calc(100vw - 40px);text-align:center;
 }
-.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .toast.err{background:#8F1D33}
 .toast.ok{background:#0B6E4E}
 @media(prefers-reduced-motion:reduce){ *{animation:none!important;transition:none!important} }
@@ -510,44 +576,76 @@ footer .tiny{font-size:11.5px;margin-top:2px}
         </div>
         <span class="pill" id="slidePill">슬라이드 0장</span>
       </div>
-      <div class="step-body">
-        <div class="editor-grid">
-          <div class="editor">
-            <div class="field">
-              <label for="songTitle">곡 제목</label>
-              <input class="input" id="songTitle" type="text" placeholder="예: 주 은혜임을" autocomplete="off">
-            </div>
-            <div class="field">
-              <div class="label-row">
-                <label for="lyrics">가사</label>
-                <span class="mini-hint">빈 줄 = 슬라이드 · [1절]·[후렴] = 파트 · [곡: 제목] = 새 곡</span>
-              </div>
-              <textarea class="textarea" id="lyrics" spellcheck="false" placeholder="여기에 가사를 넣거나, 위에서 AI로 추출하세요.&#10;&#10;빈 줄을 넣으면 그 자리에서 슬라이드가 나뉘어요.&#10;[1절] · [후렴] 같은 파트 표시를 넣으면 앞부분과 후렴구를 나눠서 만들어요."></textarea>
-              <div class="fmt-row tag-row" id="tagRow">
-                <span class="tag-label">파트 넣기</span>
-                <button class="btn tiny tag-chip song" data-song="1" type="button">+ 곡 제목</button>
-                <button class="btn tiny tag-chip" data-sec="1절" type="button">+ 1절</button>
-                <button class="btn tiny tag-chip" data-sec="2절" type="button">+ 2절</button>
-                <button class="btn tiny tag-chip chorus" data-sec="후렴" type="button">+ 후렴</button>
-                <button class="btn tiny tag-chip" data-sec="브릿지" type="button">+ 브릿지</button>
-              </div>
-              <div class="fmt-row">
-                <button class="btn tiny" data-group="1" type="button">1줄씩 나누기</button>
-                <button class="btn tiny" data-group="2" type="button">2줄씩 나누기</button>
-                <button class="btn tiny" data-group="3" type="button">3줄씩 나누기</button>
-                <button class="btn tiny" data-group="4" type="button">4줄씩 나누기</button>
-                <button class="btn tiny" id="tidyBtn" type="button">빈 줄 정리</button>
-              </div>
-            </div>
-            <p class="stats" id="editorStats">가사 0줄 · 슬라이드 0장</p>
-          </div>
 
-          <div class="preview">
-            <div class="preview-head">
-              <h3>슬라이드 미리보기</h3>
-              <span id="previewRatio">16:9</span>
+      <div class="step-body">
+        <div class="mode-bar">
+          <div class="seg mode-seg" id="modeSeg" role="group" aria-label="가사 편집 방식">
+            <button type="button" data-mode="pages" aria-pressed="true">페이지별 편집</button>
+            <button type="button" data-mode="text" aria-pressed="false">전체 텍스트</button>
+          </div>
+          <span class="mini-hint" id="modeHint">슬라이드마다 바로 옆에서 고치고, 복사·붙여넣기·삭제할 수 있어요.</span>
+        </div>
+
+        <div class="field song-title-row">
+          <label for="songTitle">곡 제목</label>
+          <input class="input" id="songTitle" type="text" placeholder="예: 주 은혜임을" autocomplete="off">
+        </div>
+
+        <!-- 페이지별 편집 (기본) -->
+        <div id="pagesPane">
+          <div class="rows-toolbar">
+            <span class="meta" id="rowsMeta">슬라이드 0장</span>
+            <span class="clip-chip" id="clipChip" hidden>
+              <span id="clipLabel">슬라이드 복사됨</span>
+              <button type="button" id="clipPaste">붙여넣기</button>
+              <button type="button" class="x" id="clipClear" aria-label="복사해 둔 슬라이드 지우기">×</button>
+            </span>
+            <span class="spacer"></span>
+            <button class="btn tiny ghost" id="addSlideTop" type="button">+ 새 슬라이드</button>
+          </div>
+          <div class="slide-rows" id="slideRows"></div>
+          <div class="rows-empty" id="rowsEmpty">
+            <b>아직 슬라이드가 없어요</b>
+            위에서 AI로 가사를 뽑거나, <b>전체 텍스트</b>에 가사를 붙여넣어 보세요. <b>+ 새 슬라이드</b>로 직접 만들 수도 있어요.
+          </div>
+        </div>
+
+        <!-- 전체 텍스트 -->
+        <div id="textPane" hidden>
+          <div class="editor-grid">
+            <div class="editor">
+              <div class="field">
+                <div class="label-row">
+                  <label for="lyrics">가사</label>
+                  <span class="mini-hint">빈 줄 = 슬라이드 · [1절]·[후렴] = 파트 · [곡: 제목] = 새 곡 · [제목]·[빈 면] = 제목·빈 슬라이드</span>
+                </div>
+                <textarea class="textarea" id="lyrics" spellcheck="false" placeholder="여기에 가사를 넣거나, 위에서 AI로 추출하세요.&#10;&#10;빈 줄을 넣으면 그 자리에서 슬라이드가 나뉘어요.&#10;[1절] · [후렴] 같은 파트 표시를 넣으면 앞부분과 후렴구를 나눠서 만들어요."></textarea>
+                <div class="fmt-row tag-row" id="tagRow">
+                  <span class="tag-label">파트 넣기</span>
+                  <button class="btn tiny tag-chip song" data-song="1" type="button">+ 곡 제목</button>
+                  <button class="btn tiny tag-chip" data-sec="1절" type="button">+ 1절</button>
+                  <button class="btn tiny tag-chip" data-sec="2절" type="button">+ 2절</button>
+                  <button class="btn tiny tag-chip chorus" data-sec="후렴" type="button">+ 후렴</button>
+                  <button class="btn tiny tag-chip" data-sec="브릿지" type="button">+ 브릿지</button>
+                </div>
+                <div class="fmt-row">
+                  <button class="btn tiny" data-group="1" type="button">1줄씩 나누기</button>
+                  <button class="btn tiny" data-group="2" type="button">2줄씩 나누기</button>
+                  <button class="btn tiny" data-group="3" type="button">3줄씩 나누기</button>
+                  <button class="btn tiny" data-group="4" type="button">4줄씩 나누기</button>
+                  <button class="btn tiny" id="tidyBtn" type="button">빈 줄 정리</button>
+                </div>
+              </div>
+              <p class="stats" id="editorStats">가사 0줄 · 슬라이드 0장</p>
             </div>
-            <div class="slides" id="slides"></div>
+
+            <div class="preview">
+              <div class="preview-head">
+                <h3>슬라이드 미리보기</h3>
+                <span id="previewRatio">16:9</span>
+              </div>
+              <div class="slides" id="slides"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -716,12 +814,27 @@ var store = {
 };
 
 var toastTimer = null;
-function toast(msg, kind){
+function toast(msg, kind, action){
   var el = $("#toast");
-  el.textContent = msg;
+  el.textContent = "";
+  var span = document.createElement("span");
+  span.textContent = msg;
+  el.appendChild(span);
+  if(action && action.label && typeof action.fn === "function"){
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "toast-act";
+    btn.textContent = action.label;
+    btn.addEventListener("click", function(){
+      el.className = "toast";
+      clearTimeout(toastTimer);
+      action.fn();
+    }, { once: true });
+    el.appendChild(btn);
+  }
   el.className = "toast show" + (kind ? " " + kind : "");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(function(){ el.className = "toast"; }, 3800);
+  toastTimer = setTimeout(function(){ el.className = "toast"; }, action ? 7000 : 3800);
 }
 function uid(){ return Math.random().toString(36).slice(2, 9); }
 function debounce(fn, ms){
@@ -1735,6 +1848,8 @@ async function extractLyrics(){
     if(firstTitle) $("#songTitle").value = firstTitle;
     // 기본은 '가사 한 줄 = 슬라이드 한 장'
     lyricsInput.value = layoutLyrics(songsToText(songs), 1);
+    deck = deckFromText(lyricsInput.value, true);
+    syncTextFromDeck();
     renderSlides();
     var lineCount = songs.reduce(function(a, s){
       return a + s.lines.filter(function(v){ return !isMarkerLine(v); }).length;
@@ -1762,14 +1877,26 @@ async function extractLyrics(){
 $("#extractBtn").addEventListener("click", extractLyrics);
 
 /* ============================================================
-   STEP 3 — 편집기 / 미리보기
+   STEP 3 — 슬라이드별 1:1 편집 / 미리보기
+   deck = PPT 슬라이드 한 장이 배열 한 칸. 이 배열이 편집·미리보기·내려받기의 기준이고,
+   '#lyrics' 글은 이 배열을 글로 풀어 놓은 것(전체 텍스트 모드)이라 서로 항상 맞춰 둔다.
    ============================================================ */
 var titleInput = $("#songTitle"), lyricsInput = $("#lyrics");
 var slidesEl = $("#slides"), slidePill = $("#slidePill");
 var editorStats = $("#editorStats");
+var rowsEl = $("#slideRows"), rowsMeta = $("#rowsMeta"), rowsEmpty = $("#rowsEmpty");
+var clipChip = $("#clipChip"), clipLabel = $("#clipLabel");
+
+var deck = [];
+var clip = null;                       // 복사해 둔 슬라이드
+var step3Mode = store.get("lp_step3_mode", "pages") === "text" ? "text" : "pages";
 
 function splitLines(text){
   return String(text || "").replace(/\r/g, "").split("\n").map(function(s){ return s.trim(); }).filter(Boolean);
+}
+function escHtml(s){
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
 /* ============================================================
@@ -1816,20 +1943,30 @@ function asSectionLine(line){
 function isSectionText(line){ return asSectionLine(line) !== null; }
 function isChorusSection(sec){ return /후렴|chorus|refrain/i.test(String(sec || "")); }
 
-/* 가사 글을 파트별 블록으로 나눈다. 블록 하나 = 슬라이드 하나.
-   빈 줄도 구분이고, 파트 표시줄도 반드시 새 블록을 연다(절과 후렴이 한 장에 섞이지 않게). */
-/* 가사 글을 파트별 블록으로 나눈다. 블록 하나 = 슬라이드 하나.
+/* 슬라이드 종류를 글에서 알아보는 표시 — [빈 면] · [제목] */
+var BLANK_MARK = /^[\[【<]\s*(?:빈\s*면|빈\s*슬라이드|빈\s*화면|빈|blank|empty)\s*[\]】>]$/i;
+var TITLE_MARK = /^[\[【<]\s*(?:곡\s*제목|제목|title)\s*[\]】>]$/i;
+
+/* 가사 글을 슬라이드 블록으로 나눈다. 블록 하나 = 슬라이드 하나.
    빈 줄도 구분이고, 파트 표시줄도 반드시 새 블록을 연다(절과 후렴이 한 장에 섞이지 않게).
-   [곡: 제목] 줄은 곡 경계다 — 그 뒤 블록은 새 곡(song)이고 파트도 처음부터 다시 시작한다. */
+   [곡: 제목] 줄은 곡 경계다 — 그 뒤 블록은 새 곡(song)이고 파트도 처음부터 다시 시작한다.
+   [제목] 은 곡 제목 슬라이드, [빈 면] 은 빈 슬라이드. */
 function parseSections(text){
   var rows = String(text || "").replace(/\r/g, "").split("\n");
-  var out = [], cur = [], section = "", song = "";
-  function flush(){ if(cur.length){ out.push({ section: section, song: song, lines: cur }); cur = []; } }
+  var out = [], cur = [], section = "", song = "", pending = "";
+  function flush(){
+    if(cur.length || pending){
+      out.push({ kind: pending || "lyrics", section: section, song: song, lines: cur });
+    }
+    cur = []; pending = "";
+  }
   rows.forEach(function(row){
     var t = row.replace(/[\s\u00a0]+$/g, "").trim();
     if(!t){ flush(); return; }
     var st = songLineTitle(t);
     if(st !== null){ flush(); song = st; section = ""; return; }
+    if(BLANK_MARK.test(t)){ flush(); out.push({ kind: "blank", section: "", song: song, lines: [] }); return; }
+    if(TITLE_MARK.test(t)){ flush(); pending = "title"; return; }
     var sec = asSectionLine(t);
     if(sec){ flush(); section = sec; return; }
     cur.push(t);
@@ -1839,8 +1976,15 @@ function parseSections(text){
 }
 function serializeSections(blocks){
   var out = [], lastSec = null, lastSong = null;
-  blocks.forEach(function(b){
-    if(!b || !b.lines || !b.lines.length) return;
+  (blocks || []).forEach(function(b){
+    if(!b) return;
+    if(b.kind === "blank"){ out.push("[빈 면]"); return; }
+    if(b.kind === "title"){
+      var tt = (b.lines || []).join("\n").trim();
+      out.push("[제목]" + (tt ? "\n" + tt : ""));
+      return;
+    }
+    if(!b.lines || !b.lines.length) return;
     var sec = b.section || "";
     var song = b.song || "";
     var lines = [];
@@ -1857,29 +2001,35 @@ function serializeSections(blocks){
   });
   return out.join("\n");
 }
-/* n줄씩 나누기 — 파트·곡을 넘어가지 않고, 표시줄은 그대로 살린다. n=0 이면 모양만 정리 */
+/* n줄씩 나누기 — 파트·곡을 넘어가지 않고, 표시줄과 제목·빈 슬라이드는 그대로 살린다. n=0 이면 모양만 정리 */
 function layoutLyrics(text, n){
   var blocks = parseSections(text);
   if(!n) return serializeSections(blocks);
-  // 같은 곡의 같은 파트가 이어지는 구간끼리 모아서 다시 n줄씩 나눈다
-  // (절과 후렴, 곡과 곡은 절대 섞이지 않음)
-  var runs = [];
+  var pieces = [];
   blocks.forEach(function(b){
-    var key = (b.song || "") + "\u0000" + (b.section || "");
-    var last = runs[runs.length - 1];
-    if(last && last.key === key) last.lines = last.lines.concat(b.lines);
-    else runs.push({ key: key, song: b.song || "", section: b.section || "", lines: b.lines.slice() });
+    if(b.kind !== "lyrics" || !b.lines.length){ pieces.push({ block: b }); return; }
+    var last = pieces[pieces.length - 1];
+    if(last && last.run && last.run.song === (b.song || "") && last.run.section === (b.section || "")){
+      last.run.lines = last.run.lines.concat(b.lines);
+    }else{
+      pieces.push({ run: { song: b.song || "", section: b.section || "", lines: b.lines.slice() } });
+    }
   });
   var out = [];
-  runs.forEach(function(r){
-    for(var i = 0; i < r.lines.length; i += n) out.push({ song: r.song, section: r.section, lines: r.lines.slice(i, i + n) });
+  pieces.forEach(function(p){
+    if(p.block){ out.push(p.block); return; }
+    var r = p.run;
+    for(var i = 0; i < r.lines.length; i += n){
+      out.push({ kind: "lyrics", song: r.song, section: r.section, lines: r.lines.slice(i, i + n) });
+    }
   });
   return serializeSections(out);
 }
 function sectionList(text){
   var seen = [], order = [];
   parseSections(text).forEach(function(b){
-    if(b.section && seen.indexOf(b.section) < 0){ seen.push(b.section); order.push(b.section); }
+    if(b.kind !== "lyrics" || !b.section || seen.indexOf(b.section) >= 0) return;
+    seen.push(b.section); order.push(b.section);
   });
   return order;
 }
@@ -1887,6 +2037,7 @@ function sectionList(text){
 function songTitles(text){
   var seen = {}, out = [];
   parseSections(text).forEach(function(b){
+    if(b.kind !== "lyrics") return;
     var t = b.song || "";
     if(!t || seen[songKey(t)]) return;
     seen[songKey(t)] = 1;
@@ -1895,31 +2046,103 @@ function songTitles(text){
   return out;
 }
 
-function buildSlideList(){
-  var blocks = parseSections(lyricsInput.value);
-  var t = titleInput.value.trim();
-  var songs = songTitles(lyricsInput.value);
-  var multi = songs.length > 0;
-  var list = [];
-  // 곡이 하나면 #songTitle 로 제목 슬라이드를 앞에 둔다 (지금까지 하던 방식)
-  if(!multi && settings.showTitle && t) list.push({ kind: "title", text: t, section: "", isChorus: false, song: "" });
-  var lastSong = null;
+/* ---------- 슬라이드(deck) 만들기 · 글로 풀기 ---------- */
+function newSlide(o){
+  var s = o || {};
+  var kind = s.kind === "title" || s.kind === "blank" ? s.kind : "lyrics";
+  var text = String(s.text == null ? "" : s.text).replace(/\r/g, "");
+  if(kind === "lyrics") text = text.replace(/\n{3,}/g, "\n\n").trim();
+  else if(kind === "title") text = text.trim();
+  else text = "";
+  return {
+    id: String(s.id || uid()), kind: kind, text: text,
+    section: kind === "lyrics" ? String(s.section || "") : "",
+    song: String(s.song || ""),
+    isChorus: kind === "lyrics" && isChorusSection(s.section)
+  };
+}
+function slideFromBlock(b){
+  if(b.kind === "blank") return newSlide({ kind: "blank", song: b.song });
+  if(b.kind === "title") return newSlide({ kind: "title", text: (b.lines || []).join("\n"), song: b.song });
+  return newSlide({ kind: "lyrics", text: (b.lines || []).join("\n"), section: b.section, song: b.song });
+}
+/* 글 → deck. auto=true 이면 새로 뽑은 가사처럼 곡 제목·빈 슬라이드를 설정대로 앞뒤에 붙인다. */
+function deckFromText(text, auto){
+  var blocks = parseSections(text);
+  var multi = blocks.some(function(b){ return b.kind === "lyrics" && b.song; });
+  // 글에 [제목] 슬라이드가 없으면, 설정에 맞춰 곡마다·맨 앞에 제목 슬라이드를 만들어 준다.
+  // ([제목] 이 이미 있으면 글을 그대로 믿는다 — 지운 제목 슬라이드가 되살아나지 않게)
+  var wantTitles = !!settings.showTitle && !blocks.some(function(b){ return b.kind === "title"; });
+  var list = [], lastSong = "";
   blocks.forEach(function(b){
-    var song = b.song || "";
-    // 곡이 바뀌는 자리마다 그 곡의 제목 슬라이드를 넣는다. 곡 사이 가사는 합치지 않는다.
-    if(multi && song && song !== lastSong && settings.showTitle){
-      list.push({ kind: "title", text: song, section: "", isChorus: false, song: song, isSongTitle: true });
+    if(wantTitles && multi && b.kind === "lyrics" && b.song && b.song !== lastSong){
+      var prev = list[list.length - 1];
+      if(!(prev && prev.kind === "title")) list.push(newSlide({ kind: "title", text: b.song, song: b.song }));
     }
-    if(multi && song) lastSong = song;
-    list.push({
-      kind: "lyrics", lines: b.lines, text: b.lines.join("\n"),
-      section: b.section || "", isChorus: isChorusSection(b.section), song: song
-    });
+    if(b.kind === "lyrics") lastSong = b.song || "";
+    list.push(slideFromBlock(b));
   });
-  if(settings.blankEnd && blocks.length) list.push({ kind: "blank", text: "", section: "", isChorus: false, song: "" });
+  // [제목] 다음에 오는 [곡: X] 가 그 제목의 곡 이름이다 (앞 곡 이름을 물려받지 않게 바로잡는다)
+  for(var i = 0; i < list.length; i++){
+    if(list[i].kind !== "title") continue;
+    var prevSong = "", nextSong = null;
+    for(var j = i - 1; j >= 0; j--){ if(list[j].kind === "lyrics"){ prevSong = list[j].song || ""; break; } }
+    for(var k = i + 1; k < list.length; k++){ if(list[k].kind === "lyrics"){ nextSong = list[k].song || ""; break; } }
+    if(nextSong && (nextSong !== prevSong || songKey(nextSong) === songKey(list[i].text))) list[i].song = nextSong;
+    else if(!nextSong) list[i].song = "";
+  }
+  if(wantTitles && !multi && titleInput.value.trim() && !(list[0] && list[0].kind === "title")){
+    list.unshift(newSlide({ kind: "title", text: titleInput.value.trim() }));
+  }
+  if(settings.blankEnd && list.length && list[list.length - 1].kind !== "blank"){
+    list.push(newSlide({ kind: "blank" }));
+  }
+  // 맨 앞이 곡 제목 슬라이드면 '곡 제목' 칸도 그 글에 맞춘다
+  if(list[0] && list[0].kind === "title" && !list[0].song && list[0].text && list[0].text !== titleInput.value.trim()){
+    titleInput.value = list[0].text;
+  }
   return list;
 }
+/* deck → 글 (#lyrics · 전체 텍스트 모드) */
+function deckToText(){
+  var out = [], lastSec = null, lastSong = null;
+  deck.forEach(function(s){
+    if(s.kind === "blank"){ out.push("[빈 면]"); return; }
+    if(s.kind === "title"){
+      var tt = String(s.text || "").trim();
+      if(!tt) return;
+      out.push("[제목]\n" + tt);
+      return;
+    }
+    var lines = splitLines(s.text);
+    if(!lines.length){ out.push("[빈 면]"); return; }   // 글을 다 지운 가사 슬라이드는 빈 면으로 남긴다
+    var head = [];
+    if((s.song || "") !== (lastSong || "")){
+      if(s.song) head.push("[곡: " + s.song + "]");
+      lastSong = s.song || "";
+      lastSec = null;
+    }
+    if(s.section && s.section !== lastSec) head.push("[" + s.section + "]");
+    lastSec = s.section || "";
+    out.push(head.concat(lines).join("\n"));
+  });
+  return out.join("\n\n");
+}
+function deckSongs(){
+  var out = [];
+  deck.forEach(function(s){
+    if(s.kind === "lyrics" && s.song && out.indexOf(s.song) < 0) out.push(s.song);
+  });
+  return out;
+}
+function buildSlideList(){ return deck.slice(); }
 
+function slideById(id){
+  for(var i = 0; i < deck.length; i++){ if(deck[i].id === id) return deck[i]; }
+  return null;
+}
+
+/* ---------- 미리보기 카드 ---------- */
 function slideHeightIn(){ return settings.ratio === "4:3" ? 7.5 : 5.625; }
 var BOX_W_IN = 10 - 1.2;
 
@@ -1980,7 +2203,7 @@ function themeColors(){
   return {
     dark: dark,
     accent: accent,
-    chorusInk: dark ? "#FFFFFF" : "#FFFFFF",
+    chorusInk: "#FFFFFF",
     verseBg: mixHex(bg, fg, dark ? 0.15 : 0.11),
     verseInk: mixHex(fg, bg, dark ? 0.18 : 0.2),
     verseLine: mixHex(bg, fg, dark ? 0.28 : 0.2)
@@ -1991,122 +2214,255 @@ function rgba(hex, a){
   return "rgba(" + c.r + "," + c.g + "," + c.b + "," + a + ")";
 }
 
-function renderSlides(){
-  var list = buildSlideList();
-  slidesEl.innerHTML = "";
-  slidePill.textContent = "슬라이드 " + list.length + "장";
-  slidePill.className = "pill" + (list.length ? " brand" : "");
+/* 슬라이드 한 장을 무대 화면 그대로 그린다 */
+function slideFigure(s, i){
+  var showChorus = s.kind === "lyrics" && s.isChorus && !!settings.chorusEmphasis;
+  var showBadge = s.kind === "lyrics" && !!s.section && !!settings.showSections;
+  var tc = themeColors();
+  var card = document.createElement("figure");
+  card.className = "slide" + (s.kind === "blank" ? " empty" : "") + (showChorus ? " is-chorus" : "");
+  card.setAttribute("data-ratio", settings.ratio);
+  card.setAttribute("data-kind", s.kind);
+  card.setAttribute("data-text", s.text || "");
+  card.setAttribute("data-section", s.section || "");
+  card.setAttribute("data-chorus", showChorus ? "1" : "0");
+  card.setAttribute("data-badge", showBadge ? "1" : "0");
+  card.style.background = settings.bg;
+  if(bgImage){
+    card.style.backgroundImage = "url('" + bgImage.data + "')";
+    card.style.backgroundSize = "cover";
+    card.style.backgroundPosition = "center";
+  }
 
-  var lineCount = parseSections(lyricsInput.value).reduce(function(a, b){ return a + b.lines.length; }, 0);
-  var secs = sectionList(lyricsInput.value);
-  var songCount = songTitles(lyricsInput.value).length;
-  editorStats.textContent = (songCount > 1 ? songCount + "곡 · " : "") + "가사 " + lineCount + "줄 · 슬라이드 " + list.length + "장" + (secs.length ? " · 파트 " + secs.length + "개" : "");
+  if(bgImage){
+    var dim = document.createElement("div");
+    dim.className = "slide-dim";
+    dim.style.background = "rgba(0,0,0," + (settings.dim / 100) + ")";
+    card.appendChild(dim);
+  }
+  if(showChorus){
+    var tint = document.createElement("div");
+    tint.className = "slide-tint";
+    tint.style.background = rgba(tc.accent, 0.14);
+    card.appendChild(tint);
+    var bar = document.createElement("div");
+    bar.className = "slide-bar";
+    bar.style.background = tc.accent;
+    card.appendChild(bar);
+  }
+  if(s.kind === "blank"){
+    var empty = document.createElement("div");
+    empty.className = "slide-inner";
+    empty.innerHTML = '<span style="opacity:.45;font:600 11px var(--font)">빈 슬라이드</span>';
+    card.appendChild(empty);
+  }else{
+    var inner = document.createElement("div");
+    inner.className = "slide-inner";
+    var p = document.createElement("p");
+    p.className = "slide-text";
+    p.textContent = s.text;
+    p.style.color = settings.fg;
+    p.style.fontWeight = (settings.bold || s.kind === "title") ? "800" : "500";
+    p.style.textAlign = s.kind === "title" ? "center" : settings.align;
+    p.style.fontFamily = '"' + settings.font + '", var(--font)';
+    if(settings.shadow || bgImage){
+      p.style.textShadow = "0 2px 10px rgba(0,0,0," + (bgImage ? 0.65 : 0.45) + "), 0 1px 2px rgba(0,0,0,.35)";
+    }
+    inner.appendChild(p);
+    card.appendChild(inner);
+  }
 
+  if(showBadge){
+    var secEl = document.createElement("span");
+    secEl.className = "slide-sec" + (showChorus ? " chorus" : "");
+    secEl.textContent = s.section;
+    secEl.title = s.section + " 파트";
+    if(showChorus){
+      secEl.style.background = tc.accent;
+      secEl.style.color = "#fff";
+      secEl.style.borderColor = tc.accent;
+      secEl.style.boxShadow = "0 1px 5px rgba(0,0,0,.28)";
+    }else{
+      secEl.style.background = rgba(tc.verseBg, 0.94);
+      secEl.style.color = tc.verseInk;
+      secEl.style.borderColor = rgba(tc.verseLine, 0.7);
+    }
+    card.appendChild(secEl);
+  }
+
+  var num = document.createElement("span");
+  num.className = "slide-num";
+  num.textContent = String(i + 1);
+  card.appendChild(num);
+
+  var kind = document.createElement("span");
+  kind.className = "slide-kind";
+  kind.textContent = s.kind === "title" ? (s.song ? "곡 제목" : "제목") : s.kind === "blank" ? "빈 면" : "가사";
+  card.appendChild(kind);
+
+  return card;
+}
+
+function updateMeta(){
+  slidePill.textContent = "슬라이드 " + deck.length + "장";
+  slidePill.className = "pill" + (deck.length ? " brand" : "");
+  updateStats();
   updateFileName();
+}
+function updateStats(){
+  var lines = 0, secs = [], songs = [];
+  deck.forEach(function(s){
+    if(s.kind !== "lyrics") return;
+    lines += splitLines(s.text).length;
+    if(s.section && secs.indexOf(s.section) < 0) secs.push(s.section);
+    if(s.song && songs.indexOf(s.song) < 0) songs.push(s.song);
+  });
+  if(editorStats){
+    editorStats.textContent = (songs.length > 1 ? songs.length + "곡 · " : "") + "가사 " + lines + "줄 · 슬라이드 " + deck.length + "장" +
+      (secs.length ? " · 파트 " + secs.length + "개" : "");
+  }
+  if(rowsMeta) rowsMeta.textContent = "슬라이드 " + deck.length + "장 · 가사 " + lines + "줄";
+  if(rowsEmpty) rowsEmpty.hidden = deck.length > 0;
+}
 
-  if(!list.length){
+function renderGrid(){
+  slidesEl.innerHTML = "";
+  if(!deck.length){
     var info = document.createElement("div");
     info.className = "slides-empty";
     info.innerHTML = "<b>아직 슬라이드가 없어요</b>가사를 넣으면 여기에 무대 화면 그대로 보여요.";
     slidesEl.appendChild(info);
     return;
   }
+  deck.forEach(function(s, i){ slidesEl.appendChild(slideFigure(s, i)); });
+}
 
-  var darkened = bgImage && settings.dim > 0;
-  var rgb = hexToRgb(settings.bg), drgb = hexToRgb(settings.fg);
-  var tc = themeColors();
-  var badgeOn = !!settings.showSections;
-  var chorusOn = !!settings.chorusEmphasis;
+/* ---------- 페이지별 편집 줄 ---------- */
+var KIND_SECTIONS = ["1절", "2절", "3절", "후렴", "브릿지", "간주", "인트로", "엔딩"];
+function kindValue(s){
+  if(s.kind === "title") return "title";
+  if(s.kind === "blank") return "blank";
+  return "sec:" + (s.section || "");
+}
+function kindOptionsHtml(s){
+  var opts = [{ v: "title", label: "곡 제목" }];
+  var secs = KIND_SECTIONS.slice();
+  if(s.section && secs.indexOf(s.section) < 0) secs.unshift(s.section);
+  secs.forEach(function(name){ opts.push({ v: "sec:" + name, label: name }); });
+  opts.push({ v: "blank", label: "빈 면" });
+  opts.push({ v: "sec:", label: "표시 없음" });
+  var v = kindValue(s);
+  return opts.map(function(o){
+    return '<option value="' + escHtml(o.v) + '"' + (o.v === v ? " selected" : "") + ">" + escHtml(o.label) + "</option>";
+  }).join("");
+}
+function rowLinesText(s){
+  if(s.kind === "title") return "제목";
+  if(s.kind === "blank") return "빈 면";
+  var n = splitLines(s.text).length;
+  return n + "줄";
+}
+function slideRow(s, i){
+  var row = document.createElement("div");
+  row.className = "slide-row" + (s.kind === "blank" ? " is-blank" : "");
+  row.setAttribute("data-id", s.id);
 
-  list.forEach(function(s, i){
-    var showChorus = s.kind === "lyrics" && s.isChorus && chorusOn;
-    var showBadge = s.kind === "lyrics" && !!s.section && badgeOn;
-    var card = document.createElement("figure");
-    card.className = "slide" + (s.kind === "blank" ? " empty" : "") + (showChorus ? " is-chorus" : "");
-    card.setAttribute("data-ratio", settings.ratio);
-    card.setAttribute("data-kind", s.kind);
-    card.setAttribute("data-text", s.text || "");
-    card.setAttribute("data-section", s.section || "");
-    card.setAttribute("data-chorus", showChorus ? "1" : "0");
-    card.setAttribute("data-badge", showBadge ? "1" : "0");
-    card.style.background = settings.bg;
-    if(bgImage) card.style.backgroundImage = "url('" + bgImage.data + "')", card.style.backgroundSize = "cover", card.style.backgroundPosition = "center";
+  var head = document.createElement("div");
+  head.className = "row-head";
 
-    if(bgImage){
-      var dim = document.createElement("div");
-      dim.className = "slide-dim";
-      dim.style.background = "rgba(0,0,0," + (settings.dim / 100) + ")";
-      card.appendChild(dim);
-    }
-    if(showChorus){
-      var tint = document.createElement("div");
-      tint.className = "slide-tint";
-      tint.style.background = rgba(tc.accent, 0.14);
-      card.appendChild(tint);
-      var bar = document.createElement("div");
-      bar.className = "slide-bar";
-      bar.style.background = tc.accent;
-      card.appendChild(bar);
-    }
-    if(s.kind === "blank"){
-      var empty = document.createElement("div");
-      empty.className = "slide-inner";
-      empty.innerHTML = '<span style="opacity:.45;font:600 11px var(--font)">빈 슬라이드</span>';
-      card.appendChild(empty);
-    }else{
-      var inner = document.createElement("div");
-      inner.className = "slide-inner";
-      var p = document.createElement("p");
-      p.className = "slide-text";
-      p.textContent = s.text;
-      p.style.color = s.kind === "title" ? settings.fg : settings.fg;
-      p.style.fontWeight = (settings.bold || s.kind === "title") ? "800" : "500";
-      p.style.textAlign = s.kind === "title" ? "center" : settings.align;
-      p.style.fontFamily = '"' + settings.font + '", var(--font)';
-      if(settings.shadow || bgImage){
-        p.style.textShadow = "0 2px 10px rgba(0,0,0," + (bgImage ? 0.65 : 0.45) + "), 0 1px 2px rgba(0,0,0,.35)";
-      }
-      inner.appendChild(p);
-      card.appendChild(inner);
-    }
+  var num = document.createElement("span");
+  num.className = "row-num";
+  num.textContent = "#" + (i + 1);
 
-    if(showBadge){
-      var secEl = document.createElement("span");
-      secEl.className = "slide-sec" + (showChorus ? " chorus" : "");
-      secEl.textContent = s.section;
-      secEl.title = s.section + " 파트";
-      if(showChorus){
-        secEl.style.background = tc.accent;
-        secEl.style.color = "#fff";
-        secEl.style.borderColor = tc.accent;
-        secEl.style.boxShadow = "0 1px 5px rgba(0,0,0,.28)";
-      }else{
-        secEl.style.background = rgba(tc.verseBg, 0.94);
-        secEl.style.color = tc.verseInk;
-        secEl.style.borderColor = rgba(tc.verseLine, 0.7);
-      }
-      card.appendChild(secEl);
-    }
+  var sel = document.createElement("select");
+  sel.className = "select row-kind";
+  sel.setAttribute("data-role", "kind");
+  sel.setAttribute("aria-label", (i + 1) + "번 슬라이드 종류");
+  sel.innerHTML = kindOptionsHtml(s);
 
-    var num = document.createElement("span");
-    num.className = "slide-num";
-    num.textContent = String(i + 1);
-    card.appendChild(num);
+  var lines = document.createElement("span");
+  lines.className = "row-lines";
+  lines.textContent = rowLinesText(s);
 
-    var kind = document.createElement("span");
-    kind.className = "slide-kind";
-    kind.textContent = s.kind === "title" ? (s.isSongTitle ? "곡 제목" : "제목") : s.kind === "blank" ? "빈 면" : "가사";
-    card.appendChild(kind);
+  var tools = document.createElement("div");
+  tools.className = "row-tools";
+  tools.innerHTML =
+    '<button type="button" class="btn tiny ghost" data-act="copy">복사</button>' +
+    '<button type="button" class="btn tiny ghost" data-act="paste"' + (clip ? "" : " hidden") + ">붙여넣기</button>" +
+    '<button type="button" class="btn tiny ghost icon" data-act="up" title="위로" aria-label="위로"' + (i === 0 ? " disabled" : "") + ">↑</button>" +
+    '<button type="button" class="btn tiny ghost icon" data-act="down" title="아래로" aria-label="아래로"' + (i === deck.length - 1 ? " disabled" : "") + ">↓</button>" +
+    '<button type="button" class="btn tiny ghost" data-act="add" title="이 슬라이드 아래에 빈 슬라이드">+ 추가</button>' +
+    '<button type="button" class="btn tiny row-del" data-act="del">삭제</button>';
 
-    slidesEl.appendChild(card);
-  });
+  head.appendChild(num);
+  head.appendChild(sel);
+  head.appendChild(lines);
+  head.appendChild(tools);
 
+  var body = document.createElement("div");
+  body.className = "row-body";
+  var edit = document.createElement("div");
+  edit.className = "row-edit";
+  var ta = document.createElement("textarea");
+  ta.className = "row-text";
+  ta.setAttribute("data-role", "text");
+  ta.setAttribute("aria-label", (i + 1) + "번 슬라이드 가사");
+  ta.spellcheck = false;
+  ta.rows = Math.min(6, Math.max(2, splitLines(s.text).length || 2));
+  ta.value = s.text;
+  if(s.kind === "blank"){
+    ta.disabled = true;
+    ta.placeholder = "빈 화면이에요. 파트를 고르면 가사를 넣을 수 있어요.";
+  }else if(s.kind === "title"){
+    ta.placeholder = "곡 제목";
+  }else{
+    ta.placeholder = "이 슬라이드에 들어갈 가사 (줄바꿈 그대로)";
+  }
+  edit.appendChild(ta);
+
+  var prev = document.createElement("div");
+  prev.className = "row-preview";
+  prev.appendChild(slideFigure(s, i));
+
+  body.appendChild(edit);
+  body.appendChild(prev);
+  row.appendChild(head);
+  row.appendChild(body);
+  return row;
+}
+
+function updateRow(row){
+  if(!row) return;
+  var s = slideById(row.getAttribute("data-id"));
+  if(!s) return;
+  var i = deck.indexOf(s);
+  var old = row.querySelector(".row-preview .slide");
+  if(old) old.replaceWith(slideFigure(s, i));
+  var lines = row.querySelector(".row-lines");
+  if(lines) lines.textContent = rowLinesText(s);
+  row.classList.toggle("is-blank", s.kind === "blank");
   requestAnimationFrame(fitPreviews);
+}
+function updateRowById(id){
+  updateRow(rowsEl.querySelector('.slide-row[data-id="' + id + '"]'));
+}
+
+function renderRows(){
+  rowsEl.innerHTML = "";
+  deck.forEach(function(s, i){ rowsEl.appendChild(slideRow(s, i)); });
+  updateStats();
+  updateClipUI();
+}
+
+function renderSlides(){
+  updateMeta();
+  renderRows();
+  renderGrid();
   requestAnimationFrame(fitPreviews);
 }
 
 function fitPreviews(){
-  $$(".slide", slidesEl).forEach(function(card){
+  $$(".slide").forEach(function(card){
     var w = card.clientWidth;
     if(!w) return;
     var text = card.getAttribute("data-text") || "";
@@ -2120,23 +2476,254 @@ function fitPreviews(){
 }
 window.addEventListener("resize", debounce(fitPreviews, 120));
 
-var updateAll = debounce(function(){ renderSlides(); }, 90);
-lyricsInput.addEventListener("input", updateAll);
-titleInput.addEventListener("input", updateAll);
+/* ---------- 글 ↔ 슬라이드 동기화 ---------- */
+var syncTimer = null;
+var lastEditSource = null;   // "deck" = 페이지별 편집, "text" = 전체 텍스트 (모드를 바꿀 때 먼저 맞춘다)
+function scheduleSync(){
+  lastEditSource = "deck";
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(function(){ syncTextFromDeck(); }, 110);
+}
+function syncTextFromDeck(){
+  clearTimeout(syncTimer);
+  lyricsInput.value = deckToText();
+  updateMeta();
+}
+function afterDeckChange(){
+  syncTextFromDeck();
+  renderSlides();
+}
+/* 글(전체 텍스트·AI 결과)을 받아 슬라이드를 다시 만든다 */
+function applyText(text, opts){
+  opts = opts || {};
+  var value = text == null ? lyricsInput.value : String(text);
+  deck = deckFromText(value, !!opts.auto);
+  if(!opts.keepText) syncTextFromDeck();
+  else { lyricsInput.value = value; updateMeta(); }
+  renderSlides();
+}
+
+/* ---------- 모드 전환 ---------- */
+function setMode(m){
+  m = m === "text" ? "text" : "pages";
+  // 아직 반영 전인 편집이 있으면, 화면을 바꾸기 전에 그쪽 내용으로 맞춘다
+  if(m !== step3Mode || lastEditSource){
+    if(lastEditSource === "deck") syncTextFromDeck();
+    else if(lastEditSource === "text"){ deck = deckFromText(lyricsInput.value, false); updateMeta(); }
+    lastEditSource = null;
+  }
+  step3Mode = m;
+  store.set("lp_step3_mode", step3Mode);
+  $$("#modeSeg button").forEach(function(b){
+    b.setAttribute("aria-pressed", String(b.getAttribute("data-mode") === step3Mode));
+  });
+  $("#pagesPane").hidden = step3Mode !== "pages";
+  $("#textPane").hidden = step3Mode !== "text";
+  $("#modeHint").textContent = step3Mode === "pages"
+    ? "슬라이드마다 바로 옆에서 고치고, 복사·붙여넣기·삭제할 수 있어요."
+    : "가사 전체를 한 번에 고치고 1·2·3·4줄씩 나눌 수 있어요. 바꾸면 페이지별 편집에도 그대로 반영돼요.";
+  if(step3Mode === "pages") renderRows(); else renderGrid();
+  requestAnimationFrame(fitPreviews);
+}
+$("#modeSeg").addEventListener("click", function(e){
+  var b = e.target.closest("button[data-mode]");
+  if(b) setMode(b.getAttribute("data-mode"));
+});
+
+/* ---------- 복사 · 붙여넣기 · 삭제 · 추가 · 순서 ---------- */
+function updateClipUI(){
+  if(clipChip){
+    clipChip.hidden = !clip;
+    if(clip){
+      var name = clip.kind === "title" ? "곡 제목" : clip.kind === "blank" ? "빈 면" : (clip.section || "가사");
+      clipLabel.textContent = name + " 슬라이드 복사됨";
+    }
+  }
+  $$('[data-act="paste"]', rowsEl).forEach(function(b){ b.hidden = !clip; });
+}
+function copySlide(i){
+  var s = deck[i];
+  if(!s) return;
+  clip = { kind: s.kind, text: s.text, section: s.section, song: s.song };
+  updateClipUI();
+  toast((i + 1) + "번 슬라이드를 복사했어요. 붙여넣을 자리의 '붙여넣기'를 누르세요.", "ok");
+}
+function pasteSlide(at){
+  if(!clip) return;
+  var s = newSlide({ kind: clip.kind, text: clip.text, section: clip.section, song: clip.song });
+  at = Math.max(0, Math.min(deck.length, at));
+  deck.splice(at, 0, s);
+  afterDeckChange();
+  toast("붙여넣었어요 · " + (at + 1) + "번 슬라이드", "ok");
+  var row = rowsEl.querySelector('.slide-row[data-id="' + s.id + '"]');
+  if(row) row.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+function deleteSlide(i){
+  var s = deck[i];
+  if(!s) return;
+  deck.splice(i, 1);
+  var at = i;
+  afterDeckChange();
+  toast((at + 1) + "번 슬라이드를 지웠어요.", null, {
+    label: "되돌리기",
+    fn: function(){
+      deck.splice(Math.min(at, deck.length), 0, s);
+      afterDeckChange();
+      toast("슬라이드를 되살렸어요.", "ok");
+    }
+  });
+}
+function addBlankAt(i){
+  var s = newSlide({ kind: "blank" });
+  i = Math.max(0, Math.min(deck.length, i));
+  deck.splice(i, 0, s);
+  afterDeckChange();
+  var row = rowsEl.querySelector('.slide-row[data-id="' + s.id + '"]');
+  if(row){
+    row.classList.add("just-added");
+    setTimeout(function(){ row.classList.remove("just-added"); }, 1400);
+    row.scrollIntoView({ block: "center", behavior: "smooth" });
+    var sel = row.querySelector(".row-kind");
+    if(sel) setTimeout(function(){ sel.focus(); }, 80);
+  }
+}
+function moveSlide(i, dir){
+  var j = i + dir;
+  if(j < 0 || j >= deck.length) return;
+  var t = deck[i]; deck[i] = deck[j]; deck[j] = t;
+  afterDeckChange();
+  var row = rowsEl.querySelector('.slide-row[data-id="' + deck[j].id + '"]');
+  if(row) row.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+
+rowsEl.addEventListener("click", function(e){
+  var btn = e.target.closest("button[data-act]");
+  if(!btn) return;
+  var row = btn.closest(".slide-row");
+  var id = row && row.getAttribute("data-id");
+  var s = id ? slideById(id) : null;
+  var i = s ? deck.indexOf(s) : -1;
+  if(i < 0) return;
+  var act = btn.getAttribute("data-act");
+  if(act === "copy") copySlide(i);
+  else if(act === "paste") pasteSlide(i + 1);
+  else if(act === "del") deleteSlide(i);
+  else if(act === "add") addBlankAt(i + 1);
+  else if(act === "up") moveSlide(i, -1);
+  else if(act === "down") moveSlide(i, 1);
+});
+
+rowsEl.addEventListener("input", function(e){
+  var ta = e.target;
+  if(!ta || ta.getAttribute("data-role") !== "text") return;
+  var row = ta.closest(".slide-row");
+  var s = row ? slideById(row.getAttribute("data-id")) : null;
+  if(!s) return;
+  s.text = ta.value;
+  updateRow(row);
+  scheduleSync();
+});
+
+rowsEl.addEventListener("change", function(e){
+  var sel = e.target;
+  if(!sel || sel.getAttribute("data-role") !== "kind") return;
+  var row = sel.closest(".slide-row");
+  var s = row ? slideById(row.getAttribute("data-id")) : null;
+  if(!s) return;
+  var v = sel.value;
+  var oldText = s.text;
+  if(v === "title"){
+    s.kind = "title";
+    s.section = "";
+    s.isChorus = false;
+    if(!s.text.trim()) s.text = s.song || titleInput.value.trim() || "곡 제목";
+  }else if(v === "blank"){
+    s.kind = "blank";
+    s.section = "";
+    s.isChorus = false;
+    s.text = "";
+    if(oldText.trim()){
+      toast("빈 면으로 바꿨어요 · 가사를 되돌리려면 되돌리기", null, {
+        label: "되돌리기",
+        fn: function(){
+          s.kind = "lyrics";
+          s.text = oldText;
+          afterDeckChange();
+          toast("가사를 되살렸어요.", "ok");
+        }
+      });
+    }
+  }else{
+    s.kind = "lyrics";
+    s.section = v.indexOf("sec:") === 0 ? v.slice(4) : "";
+    s.isChorus = isChorusSection(s.section);
+  }
+  afterDeckChange();
+  var newRow = rowsEl.querySelector('.slide-row[data-id="' + s.id + '"]');
+  if(newRow){
+    var ta = newRow.querySelector("textarea");
+    if(ta && !ta.disabled) ta.focus();
+  }
+});
+
+$("#addSlideTop").addEventListener("click", function(){
+  addBlankAt(deck.length ? deck.length : 0);
+});
+$("#clipPaste").addEventListener("click", function(){ pasteSlide(deck.length); });
+$("#clipClear").addEventListener("click", function(){
+  clip = null;
+  updateClipUI();
+  toast("복사해 둔 슬라이드를 지웠어요.");
+});
+
+/* ---------- 곡 제목 ---------- */
+titleInput.addEventListener("input", debounce(function(){
+  var t = titleInput.value;
+  var target = null;
+  for(var i = 0; i < deck.length; i++){
+    if(deck[i].kind === "title" && !deck[i].song){ target = deck[i]; break; }
+  }
+  if(!target && settings.showTitle && t.trim()){
+    target = newSlide({ kind: "title", text: t });
+    // 곡 제목이 없으면 맨 앞에 하나 만든다 (가사가 없으면 만들지 않는다)
+    if(deck.length){ deck.unshift(target); renderRows(); }
+    else target = null;
+  }
+  if(target){ target.text = t; updateRowById(target.id); }
+  scheduleSync();
+  updateFileName();
+}, 120));
+
+/* ---------- 전체 텍스트 모드 편집 ---------- */
+var textApply = debounce(function(value){
+  deck = deckFromText(value, false);
+  updateMeta();
+  renderGrid();
+  requestAnimationFrame(fitPreviews);
+}, 110);
+lyricsInput.addEventListener("input", function(){
+  lastEditSource = "text";
+  textApply(lyricsInput.value);
+});
 
 $$(".fmt-row [data-group]").forEach(function(b){
   b.addEventListener("click", function(){
     var n = parseInt(b.getAttribute("data-group"), 10);
-    var lines = splitLines(lyricsInput.value);
-    if(!lines.length){ toast("가사를 먼저 넣어 주세요."); return; }
-    lyricsInput.value = layoutLyrics(lyricsInput.value, n);
+    if(!splitLines(lyricsInput.value).length){ toast("가사를 먼저 넣어 주세요."); return; }
+    var next = layoutLyrics(lyricsInput.value, n);
+    lyricsInput.value = next;
+    deck = deckFromText(next, false);
+    updateMeta();
     renderSlides();
-    var secs = sectionList(lyricsInput.value).length;
+    var secs = sectionList(next).length;
     toast(n + "줄씩 슬라이드를 나눴어요" + (secs ? " · 파트 " + secs + "개는 넘지 않게 나눠요" : "") + ".", "ok");
   });
 });
 $("#tidyBtn").addEventListener("click", function(){
-  lyricsInput.value = layoutLyrics(lyricsInput.value, 0);
+  var next = layoutLyrics(lyricsInput.value, 0);
+  lyricsInput.value = next;
+  deck = deckFromText(next, false);
+  updateMeta();
   renderSlides();
   toast("빈 줄과 파트 표시를 정리했어요.");
 });
@@ -2166,6 +2753,7 @@ function insertSection(label){
   var caret = before.length + block.length;
   ta.value = before + block + after;
   try{ ta.focus(); ta.setSelectionRange(caret, caret); }catch(err){}
+  deck = deckFromText(ta.value, false);
   renderSlides();
   toast("[" + label + "] 파트를 넣었어요.", "ok");
 }
@@ -2201,6 +2789,7 @@ function insertSong(title){
   var caret = before.length + head.length + "[곡: ".length;
   ta.value = before + block + after;
   try{ ta.focus(); ta.setSelectionRange(caret, caret + label.length); }catch(err){}
+  deck = deckFromText(ta.value, false);
   renderSlides();
   toast("새 곡 표시를 넣었어요. 제목을 고쳐 주세요.", "ok");
 }
@@ -2299,8 +2888,26 @@ fgColor.addEventListener("input", function(){
 });
 $("#boldSw").addEventListener("change", function(){ settings.bold = this.checked; applyStyle(); });
 $("#shadowSw").addEventListener("change", function(){ settings.shadow = this.checked; applyStyle(); });
-$("#titleSlideSw").addEventListener("change", function(){ settings.showTitle = this.checked; applyStyle(); });
-$("#blankSw").addEventListener("change", function(){ settings.blankEnd = this.checked; applyStyle(); });
+$("#titleSlideSw").addEventListener("change", function(){
+  settings.showTitle = this.checked;
+  if(!settings.showTitle){
+    deck = deck.filter(function(s){ return s.kind !== "title"; });
+  }else if(deck.length && !deck.some(function(s){ return s.kind === "title"; })){
+    deck.unshift(newSlide({ kind: "title", text: titleInput.value.trim() || "곡 제목" }));
+  }
+  syncTextFromDeck();
+  applyStyle();
+});
+$("#blankSw").addEventListener("change", function(){
+  settings.blankEnd = this.checked;
+  if(this.checked){
+    if(deck.length && deck[deck.length - 1].kind !== "blank") deck.push(newSlide({ kind: "blank" }));
+  }else{
+    while(deck.length && deck[deck.length - 1].kind === "blank") deck.pop();
+  }
+  syncTextFromDeck();
+  applyStyle();
+});
 $("#sectionBadgeSw").addEventListener("change", function(){ settings.showSections = this.checked; applyStyle(); });
 $("#chorusSw").addEventListener("change", function(){ settings.chorusEmphasis = this.checked; applyStyle(); });
 $("#dimRange").addEventListener("input", function(){
@@ -2352,7 +2959,7 @@ function safeFileName(t){
 }
 /* 저장될 파일 이름 — 여러 곡이면 "<첫 곡> 외 N곡" */
 function pptxBaseName(){
-  var songs = songTitles(lyricsInput.value);
+  var songs = deckSongs();
   var typed = titleInput.value.trim();
   if(songs.length > 1){
     var first = (typed && songKey(typed) !== songKey(songs[0])) ? typed : songs[0];
@@ -2516,6 +3123,7 @@ $("#resetBtn").addEventListener("click", function(){
 
 function boot(){
   syncStyleUI();
+  setMode(step3Mode);
   renderSlides();
   renderThumbs();
   if(!window.pdfjsLib) console.warn("pdf.js not loaded");
@@ -2531,8 +3139,11 @@ boot();
 window.__lyricppt = {
   get state(){ return { pages: pages.length, settings: settings, key: !!apiKey, model: model }; },
   setKey: function(k){ keyInput.value = k; return saveKey(true); },
-  setText: function(t, l){ if(t !== undefined) titleInput.value = t; if(l !== undefined) lyricsInput.value = l; renderSlides(); },
-  group: function(n){ lyricsInput.value = layoutLyrics(lyricsInput.value, n); renderSlides(); },
+  setText: function(t, l){ if(t !== undefined) titleInput.value = t; if(l !== undefined){ lyricsInput.value = l; deck = deckFromText(l, true); syncTextFromDeck(); } renderSlides(); },
+  group: function(n){ lyricsInput.value = layoutLyrics(lyricsInput.value, n); deck = deckFromText(lyricsInput.value, false); renderSlides(); },
+  deck: function(){ return deck.map(function(s){ return { id: s.id, kind: s.kind, section: s.section, song: s.song, text: s.text }; }); },
+  copy: copySlide, paste: pasteSlide, del: deleteSlide, addSlide: addBlankAt, move: moveSlide,
+  setMode: setMode, text: function(){ return deckToText(); },
   sections: function(t){ return parseSections(t === undefined ? lyricsInput.value : t); },
   insertSection: insertSection,
   insertSong: insertSong,

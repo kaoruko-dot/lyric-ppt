@@ -298,23 +298,39 @@ kbd{font-family:inherit;font-size:11px;font-weight:700;background:#fff;border:1p
 .clip-chip button:hover{background:var(--brand);color:#fff}
 .clip-chip button.x{background:transparent;padding:2px 5px;font-size:14px;line-height:1}
 .clip-chip button.x:hover{background:transparent;color:var(--brand-600)}
-.merge-bar{
-  display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;
-  background:var(--brand-soft);border:1px solid #DED7FF;color:var(--brand);
-  border-radius:999px;padding:2px 4px 2px 11px;font-size:11.5px;font-weight:800;letter-spacing:-.01em;
+/* 선택 바 — 페이지 어디를 보고 있어도 화면 아래에 붙어 있어 위로 올라갈 필요가 없다 */
+.sel-dock{
+  position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  width:max-content;max-width:calc(100vw - 20px);
+  display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;
+  background:#14161F;color:#fff;border-radius:999px;
+  padding:6px 6px 6px 14px;font-size:12px;font-weight:800;letter-spacing:-.01em;
+  box-shadow:0 18px 40px -14px rgba(10,12,24,.6),0 1px 0 rgba(255,255,255,.07) inset;
+  z-index:96;
+  animation:dockIn .22s cubic-bezier(0.22,1,0.36,1);
 }
-.merge-bar .count{white-space:nowrap}
-.merge-bar button{
-  border:0;border-radius:999px;height:26px;padding:0 10px;background:#fff;color:var(--brand);
-  font:inherit;font-size:11.5px;font-weight:800;line-height:1;cursor:pointer;transition:background .15s,color .15s;
+.sel-dock[hidden]{display:none}
+@keyframes dockIn{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
+.sel-dock .count{white-space:nowrap;color:#fff;padding-right:2px}
+.sel-dock button{
+  border:0;border-radius:999px;height:34px;padding:0 13px;
+  font:inherit;font-size:12px;font-weight:800;line-height:1;cursor:pointer;
+  transition:background .15s,color .15s;
 }
-.merge-bar button.copy{background:#fff;color:var(--brand);border:1px solid rgba(91,75,224,.28)}
-.merge-bar button.copy:hover{background:rgba(91,75,224,.10)}
-.merge-bar button.go{background:var(--brand);color:#fff}
-.merge-bar button.go:hover:not(:disabled){background:var(--brand-600)}
-.merge-bar button.go:disabled{background:#fff;color:var(--faint);cursor:default}
-.merge-bar button.clear{background:transparent;padding:0 8px}
-.merge-bar button.clear:hover{background:rgba(91,75,224,.12)}
+.sel-dock button.copy{background:rgba(255,255,255,.15);color:#fff}
+.sel-dock button.copy:hover{background:rgba(255,255,255,.26)}
+.sel-dock button.go{background:var(--brand);color:#fff}
+.sel-dock button.go:hover:not(:disabled){background:#6A5BF0}
+.sel-dock button.go:disabled{background:rgba(255,255,255,.12);color:rgba(255,255,255,.45);cursor:default}
+.sel-dock button.clear{background:transparent;color:rgba(255,255,255,.78);padding:0 11px}
+.sel-dock button.clear:hover{background:rgba(255,255,255,.14);color:#fff}
+body.has-dock footer{padding-bottom:120px}
+body.has-dock .toast{bottom:calc(22px + var(--dock-h, 46px) + env(safe-area-inset-bottom))}
+@media(max-width:420px){
+  .sel-dock{gap:5px;padding:5px 5px 5px 11px;font-size:11.5px}
+  .sel-dock button{height:32px;padding:0 10px;font-size:11.5px}
+  .sel-dock button.clear{padding:0 9px}
+}
 .slide-rows{display:flex;flex-direction:column;gap:12px}
 .slide-row{border:1px solid var(--line);border-radius:16px;background:#FCFCFF;padding:10px 12px 12px;transition:border-color .15s, box-shadow .15s, background .15s}
 .slide-row:focus-within{border-color:#C9C2F5;background:#fff;box-shadow:0 0 0 3px rgba(91,75,224,.08)}
@@ -336,6 +352,8 @@ kbd{font-family:inherit;font-size:11px;font-weight:700;background:#fff;border:1p
 .row-tools .btn.icon:disabled{opacity:.32;cursor:default}
 .row-tools .btn.row-del{color:var(--err);border-color:#F0D3D9;background:#fff}
 .row-tools .btn.row-del:hover{background:var(--err-soft);border-color:#E7BDC6}
+.row-tools .btn.row-split{color:var(--brand);border-color:#DED7FF;background:#F7F5FF;font-weight:800}
+.row-tools .btn.row-split:hover{background:#EDE8FF;border-color:#C9C0FF}
 .row-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(196px,34%);gap:12px;align-items:start}
 .row-edit{min-width:0}
 .row-text{
@@ -371,8 +389,6 @@ kbd{font-family:inherit;font-size:11px;font-weight:700;background:#fff;border:1p
   .row-tools .btn.icon{width:28px}
   .row-text{font-size:16px;min-height:78px}
   .mode-bar .mini-hint{min-width:100%}
-  .merge-bar{flex:1 0 100%;border-radius:14px;padding:5px 6px 5px 11px;gap:5px;row-gap:6px;justify-content:flex-start}
-  .merge-bar button{padding:0 9px;font-size:11px}
 }
 
 /* ---------- style options ---------- */
@@ -431,6 +447,26 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .switch input:checked + .track{background:var(--brand)}
 .switch input:checked + .track::after{transform:translateX(17px)}
 .switch input:focus-visible + .track{outline:3px solid rgba(91,75,224,.35);outline-offset:2px}
+
+/* ---------- 내보내기 방식 (이미지 고정 / 글자 편집) ---------- */
+.exp-box{border:1px solid var(--line);border-radius:14px;background:#FCFCFF;padding:13px;display:flex;flex-direction:column;gap:9px}
+.exp-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.exp-head .opt-label{margin:0}
+.exp-head .exp-badge{margin-left:auto;font-size:11px;font-weight:800;color:var(--brand);background:var(--brand-soft);border-radius:999px;padding:2px 9px}
+.exp-seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.exp-seg button{
+  display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-width:0;
+  border:1.5px solid var(--line);border-radius:12px;background:#fff;padding:10px 12px;cursor:pointer;
+  font:inherit;transition:border-color .15s, box-shadow .15s, background .15s;
+}
+.exp-seg button:hover{border-color:#CFCBEF}
+.exp-seg button b{font-size:13px;font-weight:800;color:var(--ink);letter-spacing:-.01em;white-space:nowrap}
+.exp-seg button small{font-size:11.5px;font-weight:600;color:var(--faint);letter-spacing:-.01em}
+.exp-seg button[aria-pressed="true"]{border-color:var(--brand);background:#F7F5FF;box-shadow:0 0 0 3px rgba(91,75,224,.10)}
+.exp-seg button[aria-pressed="true"] b{color:var(--brand)}
+.exp-seg button[aria-pressed="true"] small{color:var(--brand-600)}
+.exp-hint{margin:0;font-size:11.5px;line-height:1.55;color:var(--muted);letter-spacing:-.01em}
+@media(max-width:360px){ .exp-seg{grid-template-columns:1fr} }
 
 /* ---------- download ---------- */
 .download{margin-top:20px;padding-top:18px;border-top:1px solid var(--line-2);display:flex;flex-direction:column;gap:9px}
@@ -624,12 +660,6 @@ footer .tiny{font-size:11.5px;margin-top:2px}
         <div id="pagesPane">
           <div class="rows-toolbar">
             <span class="meta" id="rowsMeta">슬라이드 0장</span>
-            <span class="merge-bar" id="mergeBar" hidden>
-              <span class="count" id="mergeCount">0장 선택됨</span>
-              <button type="button" class="copy" id="mergeCopy">선택 복사</button>
-              <button type="button" class="go" id="mergeGo" disabled>하나로 합치기</button>
-              <button type="button" class="clear" id="mergeClear">선택 해제</button>
-            </span>
             <span class="clip-chip" id="clipChip" hidden>
               <span id="clipLabel">슬라이드 복사됨</span>
               <button type="button" id="clipPaste">붙여넣기</button>
@@ -802,6 +832,23 @@ footer .tiny{font-size:11.5px;margin-top:2px}
         </div>
 
         <div class="download">
+          <div class="exp-box" id="expBox">
+            <div class="exp-head">
+              <span class="opt-label" id="expLabel">내보내기 방식</span>
+              <span class="exp-badge" id="expBadge">추천</span>
+            </div>
+            <div class="exp-seg" id="expSeg" role="group" aria-labelledby="expLabel">
+              <button type="button" data-exp="image" aria-pressed="true">
+                <b>🖼️ 이미지로 고정</b>
+                <small>위치·글꼴 안 바뀜</small>
+              </button>
+              <button type="button" data-exp="text" aria-pressed="false">
+                <b>✏️ 글자 편집 가능</b>
+                <small>텍스트 상자로</small>
+              </button>
+            </div>
+            <p class="exp-hint" id="expHint">슬라이드를 그림으로 박아 넣어서, 다른 컴퓨터나 폰에서 열어도 글자 크기·줄바꿈·위치가 그대로 유지돼요. 대신 PPT에서 글자를 고칠 수는 없어요.</p>
+          </div>
           <button class="btn primary xl" id="downloadBtn" type="button">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
             PPTX 다운로드
@@ -824,6 +871,13 @@ footer .tiny{font-size:11.5px;margin-top:2px}
     <p class="tiny">키와 설정은 이 기기에만 저장돼요. · <button class="linklike" id="resetBtn" type="button">저장된 설정 지우기</button></p>
   </div>
 </footer>
+
+<div class="sel-dock" id="mergeBar" hidden>
+  <span class="count" id="mergeCount">0장 선택됨</span>
+  <button type="button" class="copy" id="mergeCopy">선택 복사</button>
+  <button type="button" class="go" id="mergeGo" disabled>하나로 합치기</button>
+  <button type="button" class="clear" id="mergeClear">선택 해제</button>
+</div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <noscript><p style="text-align:center;padding:20px">이 사이트는 자바스크립트가 필요해요.</p></noscript>
@@ -897,7 +951,7 @@ var DEFAULTS = {
   ratio: "16:9", theme: "midnight", bg: "#0E0F13", fg: "#FFFFFF",
   fontSize: 44, align: "center", bold: false, shadow: true,
   font: "맑은 고딕", showTitle: true, blankEnd: true, dim: 35,
-  showSections: true, chorusEmphasis: true
+  showSections: true, chorusEmphasis: true, exportMode: "image"
 };
 var settings = Object.assign({}, DEFAULTS);
 (function loadSettings(){
@@ -2413,8 +2467,8 @@ function slideRow(s, i){
   check.type = "checkbox";
   check.className = "row-check";
   check.setAttribute("data-role", "select");
-  check.setAttribute("aria-label", (i + 1) + "번 슬라이드를 합칠 슬라이드로 선택");
-  check.title = "합칠 슬라이드 선택 (2장 이상 고르면 하나로 합쳐요)";
+  check.setAttribute("aria-label", (i + 1) + "번 슬라이드 선택 (합치기·복사)");
+  check.title = "이 슬라이드 선택 (2장 이상 고르면 하나로 합치고, 선택 복사도 해요)";
   check.checked = picked;
 
   var num = document.createElement("span");
@@ -2439,6 +2493,7 @@ function slideRow(s, i){
     '<button type="button" class="btn tiny ghost icon" data-act="up" title="위로" aria-label="위로"' + (i === 0 ? " disabled" : "") + ">↑</button>" +
     '<button type="button" class="btn tiny ghost icon" data-act="down" title="아래로" aria-label="아래로"' + (i === deck.length - 1 ? " disabled" : "") + ">↓</button>" +
     '<button type="button" class="btn tiny ghost" data-act="mergeDown" title="아래 슬라이드와 하나로 합치기" aria-label="아래 슬라이드와 하나로 합치기"' + (i === deck.length - 1 ? " hidden" : "") + ">합치기 ↓</button>" +
+    '<button type="button" class="btn tiny row-split" data-act="split" title="이 슬라이드를 한 줄씩 따로 나누기" aria-label="이 슬라이드를 한 줄씩 따로 나누기"' + (canSplitSlide(s) ? "" : " hidden") + ">나누기</button>" +
     '<button type="button" class="btn tiny ghost" data-act="add" title="이 슬라이드 아래에 빈 슬라이드">+ 추가</button>' +
     '<button type="button" class="btn tiny row-del" data-act="del">삭제</button>';
 
@@ -2573,6 +2628,7 @@ function setMode(m){
     ? "슬라이드마다 바로 옆에서 고치고, 복사·붙여넣기·삭제·합치기할 수 있어요."
     : "가사 전체를 한 번에 고치고 1·2·3·4줄씩 나눌 수 있어요. 바꾸면 페이지별 편집에도 그대로 반영돼요.";
   if(step3Mode === "pages") renderRows(); else renderGrid();
+  updateMergeUI();
   requestAnimationFrame(fitPreviews);
 }
 $("#modeSeg").addEventListener("click", function(e){
@@ -2732,11 +2788,20 @@ function normalizeMergeSel(){
 function updateMergeUI(){
   normalizeMergeSel();
   var n = mergeIds.length;
+  // 페이지별 편집에서만 고를 수 있으니, 그 밖에서는 떠 있는 바를 숨긴다
+  var show = n > 0 && step3Mode === "pages";
   if(mergeBar){
-    mergeBar.hidden = n === 0;
+    mergeBar.hidden = !show;
     mergeCount.textContent = n + "장 선택됨";
     mergeGo.disabled = n < 2;
     mergeGo.textContent = "하나로 합치기";
+  }
+  document.body.classList.toggle("has-dock", show);
+  if(show && mergeBar){
+    // 토스트가 바를 가리지 않도록, 실제 바 높이를 CSS 에 넘긴다
+    document.body.style.setProperty("--dock-h", mergeBar.offsetHeight + "px");
+  }else{
+    document.body.style.removeProperty("--dock-h");
   }
   $$(".slide-row", rowsEl).forEach(function(row){
     var on = mergeIds.indexOf(row.getAttribute("data-id")) >= 0;
@@ -2822,6 +2887,45 @@ function mergeWithNext(i){
   return mergeSlides([a.id, b.id]);
 }
 
+/* ---------- 슬라이드 나누기 ----------
+   합쳤던 슬라이드든, 직접 여러 줄을 넣은 슬라이드든, 지금 줄이 2줄 이상이면
+   언제든 한 줄에 한 장씩 나눌 수 있다. (파트·곡은 나눈 모든 장에 그대로 물려준다) */
+function canSplitSlide(s){
+  return !!s && s.kind === "lyrics" && splitLines(s.text).length >= 2;
+}
+function splitSlide(i){
+  var s = deck[i];
+  if(!canSplitSlide(s)) return 0;
+  var snapshot = deck.map(function(x){ return Object.assign({}, x); });   // 되돌리기용
+  var lines = splitLines(s.text);
+  var made = lines.map(function(line, k){
+    return newSlide({
+      id: k === 0 ? s.id : undefined,       // 첫 장은 원래 자리·id 를 그대로 쓴다
+      kind: "lyrics", text: line, section: s.section, song: s.song
+    });
+  });
+  deck.splice.apply(deck, [i, 1].concat(made));
+  mergeIds = [];
+  afterDeckChange();
+
+  var firstRow = rowsEl.querySelector('.slide-row[data-id="' + made[0].id + '"]');
+  if(firstRow){
+    firstRow.classList.add("just-added");
+    setTimeout(function(){ firstRow.classList.remove("just-added"); }, 1400);
+    firstRow.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+  toast(lines.length + "줄을 " + lines.length + "장으로 나눴어요 · " + (i + 1) + "번부터", null, {
+    label: "되돌리기",
+    fn: function(){
+      deck = snapshot.map(function(x){ return Object.assign({}, x); });
+      mergeIds = [];
+      afterDeckChange();
+      toast("나누기 전으로 되돌렸어요.", "ok");
+    }
+  });
+  return lines.length;
+}
+
 rowsEl.addEventListener("click", function(e){
   var btn = e.target.closest("button[data-act]");
   if(!btn) return;
@@ -2838,6 +2942,7 @@ rowsEl.addEventListener("click", function(e){
   else if(act === "up") moveSlide(i, -1);
   else if(act === "down") moveSlide(i, 1);
   else if(act === "mergeDown") mergeWithNext(i);
+  else if(act === "split") splitSlide(i);
 });
 
 mergeGo.addEventListener("click", function(){ mergeSelected(); });
@@ -3039,10 +3144,33 @@ $$("#tagRow [data-song]").forEach(function(b){
    ============================================================ */
 var ratioSeg = $("#ratioSeg"), sizeSeg = $("#sizeSeg"), alignSeg = $("#alignSeg");
 var themesEl = $("#themes"), bgColor = $("#bgColor"), fgColor = $("#fgColor");
+var expSeg = $("#expSeg"), expHint = $("#expHint"), expBadge = $("#expBadge");
 
 function saveSettings(){
   var o = Object.assign({}, settings);
   store.set("lp_style", JSON.stringify(o));
+}
+
+/* 내보내기 방식 — 이미지로 고정(추천) / 글자 편집 가능 */
+function currentExportMode(){ return settings.exportMode === "text" ? "text" : "image"; }
+function syncExpUI(){
+  var m = currentExportMode();
+  if(expSeg){
+    $$("button", expSeg).forEach(function(b){ b.setAttribute("aria-pressed", String(b.getAttribute("data-exp") === m)); });
+  }
+  if(expHint) expHint.textContent = m === "image"
+    ? "슬라이드를 그림으로 박아 넣어서, 다른 컴퓨터나 폰에서 열어도 글자 크기·줄바꿈·위치가 그대로 유지돼요. 대신 PPT에서 글자를 고칠 수는 없어요."
+    : "PowerPoint에서 글자를 직접 고칠 수 있어요. 대신 글꼴·기기 환경에 따라 줄바꿈이나 위치가 조금 달라질 수 있어요.";
+  if(expBadge) expBadge.textContent = m === "image" ? "추천" : "편집용";
+}
+if(expSeg){
+  expSeg.addEventListener("click", function(e){
+    var b = e.target.closest("button[data-exp]");
+    if(!b) return;
+    settings.exportMode = b.getAttribute("data-exp") === "text" ? "text" : "image";
+    saveSettings();
+    syncExpUI();
+  });
 }
 
 function syncStyleUI(){
@@ -3067,6 +3195,7 @@ function syncStyleUI(){
   });
   $("#dimRange").value = settings.dim;
   $("#dimVal").textContent = settings.dim + "%";
+  if(typeof syncExpUI === "function") syncExpUI();
   $("#bgImgName").textContent = bgImage ? bgImage.name : "없음";
   $("#bgImgClear").hidden = !bgImage;
   $("#dimWrap").hidden = !bgImage;
@@ -3212,6 +3341,171 @@ titleInput.addEventListener("input", updateFileName);
 
 function pptColor(hex){ return String(hex || "#000000").replace("#", "").toUpperCase(); }
 
+/* ============================================================
+   슬라이드 → 그림(PNG)
+   PPTX에 사진으로 박아 두면, 다른 컴퓨터나 폰에서 열어도 글자 위치·줄바꿈이 그대로다.
+   (미리보기와 같은 배치·색·파트 배지·후렴 강조를 캔버스에 다시 그린다)
+   ============================================================ */
+function exportCanvasSize(){
+  return settings.ratio === "4:3" ? { w: 1600, h: 1200 } : { w: 1920, h: 1080 };
+}
+function roundRectPath(ctx, x, y, w, h, r){
+  var rr = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.lineTo(x + w - rr, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+  ctx.lineTo(x + w, y + h - rr);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+  ctx.lineTo(x + rr, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+  ctx.lineTo(x, y + rr);
+  ctx.quadraticCurveTo(x, y, x + rr, y);
+  ctx.closePath();
+}
+/* 캔버스 폭에 맞춰 줄바꿈 — 한글은 띄어쓰기가 없어도 글자 단위로 꿇는다 */
+function wrapCanvasText(ctx, text, maxW){
+  var out = [];
+  String(text == null ? "" : text).replace(/\r/g, "").split("\n").forEach(function(par){
+    if(!par){ out.push(""); return; }
+    var cur = "";
+    for(var i = 0; i < par.length; i++){
+      var ch = par.charAt(i);
+      if(!cur || ctx.measureText(cur + ch).width <= maxW){ cur += ch; continue; }
+      var sp = cur.lastIndexOf(" ");
+      if(sp > 0){ out.push(cur.slice(0, sp)); cur = cur.slice(sp + 1) + ch; }
+      else{ out.push(cur); cur = ch; }
+    }
+    out.push(cur);
+  });
+  return out;
+}
+function canvasFontCss(px, bold){
+  return (bold ? "800 " : "500 ") + px.toFixed(2) + 'px "' + settings.font + '", "Noto Sans KR", sans-serif';
+}
+function drawCanvasText(ctx, text, box, size, opt){
+  opt = opt || {};
+  var px = size * (box.scale / 72);
+  ctx.font = canvasFontCss(px, !!opt.bold);
+  ctx.textBaseline = "middle";
+  ctx.textAlign = opt.align === "left" ? "left" : "center";
+  var lines = wrapCanvasText(ctx, text, box.w);
+  var lineH = px * 1.2;
+  var maxLines = Math.max(1, Math.floor(box.h / lineH));
+  var guard = 0;
+  while(opt.fit && lines.length > maxLines && guard++ < 14 && px > 9){
+    px *= 0.92;
+    ctx.font = canvasFontCss(px, !!opt.bold);
+    lines = wrapCanvasText(ctx, text, box.w);
+    lineH = px * 1.2;
+    maxLines = Math.max(1, Math.floor(box.h / lineH));
+  }
+  if(lines.length > maxLines) lines = lines.slice(0, maxLines);
+  var totalH = lines.length * lineH;
+  var startY = box.y + Math.max(0, (box.h - totalH) / 2);
+  var x = opt.align === "left" ? box.x : box.x + box.w / 2;
+  if(opt.shadow){
+    ctx.shadowColor = "rgba(0,0,0," + (opt.shadowAlpha || 0.45) + ")";
+    ctx.shadowBlur = box.scale * 0.055;
+    ctx.shadowOffsetY = box.scale * 0.012;
+  }
+  ctx.fillStyle = settings.fg;
+  for(var k = 0; k < lines.length; k++){
+    ctx.fillText(lines[k], x, startY + lineH * k + lineH / 2);
+  }
+  ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+}
+function drawSlideCanvas(ctx, s, i, opt){
+  var W = 10, H = slideHeightIn();
+  var sc = opt.w / W;                       // 1인치 = sc 픽셀
+  var tc = themeColors();
+  var chorus = s.kind === "lyrics" && s.isChorus && !!settings.chorusEmphasis;
+  var hasBadge = s.kind === "lyrics" && !!s.section && !!settings.showSections;
+  var shadowOn = !!settings.shadow || !!opt.img;
+  var shadowAlpha = opt.img ? 0.65 : 0.45;
+
+  ctx.clearRect(0, 0, opt.w, opt.h);
+  ctx.fillStyle = settings.bg;
+  ctx.fillRect(0, 0, opt.w, opt.h);
+  if(opt.img){
+    var iw = opt.img.naturalWidth || opt.img.width, ih = opt.img.naturalHeight || opt.img.height;
+    if(iw && ih){
+      var cover = Math.max(opt.w / iw, opt.h / ih);
+      var dw = iw * cover, dh = ih * cover;
+      ctx.drawImage(opt.img, (opt.w - dw) / 2, (opt.h - dh) / 2, dw, dh);
+    }
+  }
+  if(opt.img && settings.dim > 0){
+    ctx.fillStyle = "rgba(0,0,0," + (settings.dim / 100) + ")";
+    ctx.fillRect(0, 0, opt.w, opt.h);
+  }
+  if(chorus){
+    ctx.fillStyle = rgba(tc.accent, 0.14);
+    ctx.fillRect(0, 0, opt.w, opt.h);
+    ctx.fillStyle = tc.accent;
+    ctx.fillRect(0, 0, opt.w, H * 0.042 * sc);
+  }
+
+  if(s.kind === "title"){
+    drawCanvasText(ctx, s.text,
+      { x: 0.8 * sc, y: H * 0.26 * sc, w: (W - 1.6) * sc, h: H * 0.4 * sc, scale: sc },
+      Math.min(60, settings.fontSize + 10),
+      { bold: true, align: "center", shadow: shadowOn, shadowAlpha: shadowAlpha, fit: true });
+    ctx.fillStyle = rgba(settings.fg, 0.55);
+    ctx.fillRect(W / 2 * sc - 0.7 * sc, H * 0.7 * sc, 1.4 * sc, Math.max(2, 0.055 * sc));
+  }else if(s.kind === "lyrics"){
+    var pad = hasBadge ? 0.3 : 0;
+    var size = fitFontSize(settings.fontSize, s.text, pad);
+    drawCanvasText(ctx, s.text,
+      { x: 0.6 * sc, y: (0.45 + pad) * sc, w: (W - 1.2) * sc, h: (H - 0.9 - pad) * sc, scale: sc },
+      size, { bold: !!settings.bold, align: settings.align, shadow: shadowOn, shadowAlpha: shadowAlpha });
+  }
+
+  /* 왼쪽 위 파트 배지 */
+  if(hasBadge){
+    var label = String(s.section || "");
+    var bw = Math.min(3.2, 0.62 + label.length * 0.13);
+    var bx = 0.42 * sc, by = 0.3 * sc, bwd = bw * sc, bhd = 0.34 * sc;
+    roundRectPath(ctx, bx, by, bwd, bhd, 0.14 * sc);
+    ctx.fillStyle = chorus ? tc.accent : tc.verseBg;
+    ctx.fill();
+    if(!chorus){
+      ctx.strokeStyle = rgba(tc.verseLine, 0.7);
+      ctx.lineWidth = Math.max(1, 0.0075 * sc);
+      ctx.stroke();
+    }
+    ctx.fillStyle = chorus ? "#FFFFFF" : tc.verseInk;
+    ctx.font = "800 " + (10 * sc / 72).toFixed(2) + 'px "' + settings.font + '", "Noto Sans KR", sans-serif';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, bx + bwd / 2, by + bhd / 2 + 0.01 * sc, Math.max(4, bwd - 0.1 * sc));
+  }
+
+  /* 슬라이드 번호 — 아주 작게, 오른쪽 아래 */
+  var numTxt = String(i + 1);
+  ctx.font = "800 " + (9 * sc / 72).toFixed(2) + 'px "' + settings.font + '", "Noto Sans KR", sans-serif';
+  var nw = ctx.measureText(numTxt).width;
+  var nh = 0.2 * sc, nwd = nw + 0.16 * sc;
+  var nx = opt.w - 0.12 * sc - nwd, ny = opt.h - 0.12 * sc - nh;
+  roundRectPath(ctx, nx, ny, nwd, nh, nh / 2);
+  ctx.fillStyle = "rgba(0,0,0,.40)";
+  ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,.9)";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(numTxt, nx + nwd / 2, ny + nh / 2 + 0.005 * sc);
+}
+/* 슬라이드 한 장 → PNG data URL (16:9 = 1920×1080, 4:3 = 1600×1200) */
+function slidePngDataUrl(s, i, img){
+  var size = exportCanvasSize();
+  var c = document.createElement("canvas");
+  c.width = size.w;
+  c.height = size.h;
+  var ctx = c.getContext("2d");
+  drawSlideCanvas(ctx, s, i, { w: size.w, h: size.h, img: img || null });
+  return c.toDataURL("image/png");
+}
+
 async function downloadPptx(){
   if(!window.PptxGenJS){
     toast("PPT 라이브러리를 불러오지 못했어요. 인터넷을 확인하고 새로고침해 주세요.", "err");
@@ -3226,8 +3520,9 @@ async function downloadPptx(){
   }
   var btn = $("#downloadBtn");
   var original = btn.innerHTML;
+  var exportImage = settings.exportMode !== "text";
   btn.disabled = true;
-  btn.innerHTML = '<span class="spin"></span>PPTX 만드는 중…';
+  btn.innerHTML = '<span class="spin"></span>' + (exportImage ? "이미지로 만드는 중…" : "PPTX 만드는 중…");
 
   try{
     var pptx = new window.PptxGenJS();
@@ -3290,6 +3585,24 @@ async function downloadPptx(){
       });
     }
 
+    /* 🖼️ 이미지로 고정 — 슬라이드 모양 그대로 PNG로 그려서 한 장씩 꽈 차게 박는다 */
+    async function addImageSlides(){
+      try{ if(document.fonts && document.fonts.ready) await document.fonts.ready; }catch(e){}
+      var img = null;
+      if(bgImage){ try{ img = await loadImage(bgImage.data); }catch(e){ img = null; } }
+      for(var k = 0; k < list.length; k++){
+        var pic = pptx.addSlide();
+        pic.background = { color: bgColorHex };
+        var data = slidePngDataUrl(list[k], k, img);
+        pic.addImage({ data: data, x: 0, y: 0, w: W, h: H });
+        btn.innerHTML = '<span class="spin"></span>이미지로 만드는 중… ' + (k + 1) + "/" + list.length;
+        if(k % 2 === 0) await new Promise(function(r){ setTimeout(r, 0); });   // 진행률이 화면에 보이게
+      }
+    }
+
+    if(exportImage){
+      await addImageSlides();
+    }else{
     list.forEach(function(s){
       var slide = pptx.addSlide();
       var chorus = s.kind === "lyrics" && s.isChorus && !!settings.chorusEmphasis;
@@ -3327,6 +3640,7 @@ async function downloadPptx(){
         shadow: shadowOpt || undefined
       });
     });
+    }
 
     var name = pptxBaseName() + ".pptx";
     await pptx.writeFile({ fileName: name });
@@ -3382,6 +3696,15 @@ window.__lyricppt = {
   copy: copySlide, paste: pasteSlide, del: deleteSlide, addSlide: addBlankAt, move: moveSlide,
   select: setMergeSel, clearSelect: clearMergeSel, selected: function(){ return mergeIds.slice(); },
   merge: mergeSelected, mergeDown: mergeWithNext, mergeSlides: mergeSlides,
+  split: splitSlide, canSplit: function(i){ return canSplitSlide(deck[i]); },
+  setExport: function(m){ settings.exportMode = m === "text" ? "text" : "image"; syncExpUI(); saveSettings(); return settings.exportMode; },
+  exportMode: function(){ return currentExportMode(); },
+  png: function(i){ i = i == null ? 0 : i; var s = deck[i]; if(!s) return null; var url = slidePngDataUrl(s, i, null); return { len: url.length, head: url.slice(0, 22), size: exportCanvasSize() }; },
+  pngUrl: async function(i, withBg){
+    i = i == null ? 0 : i; var s = deck[i]; if(!s) return null;
+    var img = withBg && bgImage ? await loadImage(bgImage.data) : null;
+    return slidePngDataUrl(s, i, img);
+  },
   copySelected: copySelected, clip: function(){ return copiedSlides.map(function(c){ return [c.kind, c.text.replace(/\n/g, " | ")]; }); },
   setMode: setMode, text: function(){ return deckToText(); },
   sections: function(t){ return parseSections(t === undefined ? lyricsInput.value : t); },

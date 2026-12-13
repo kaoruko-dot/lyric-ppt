@@ -477,6 +477,29 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .download-meta b{color:var(--ink-2);font-weight:700}
 .file-name{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;background:#F6F7FB;border:1px solid var(--line-2);border-radius:7px;padding:2px 7px;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
+/* ---------- 전체 초기화 (악보·PPT) ---------- */
+.nav-note{display:flex;align-items:center;gap:8px}
+.btn.reset{height:32px;padding:0 11px;font-size:12px;border-radius:9px;background:var(--white);border-color:var(--line);color:var(--ink-2);gap:6px}
+.btn.reset svg{width:14px;height:14px}
+.btn.reset:hover{background:#FFF7F8;border-color:#F2C7D0;color:#9C1F36;text-decoration:none}
+.rb-short{display:none}
+@media(max-width:560px){ .nav-note{display:none} .rb-full{display:none} .rb-short{display:inline} .btn.reset{height:36px;padding:0 13px} }
+
+/* ---------- 확인 팝업 ---------- */
+.modal{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal[hidden]{display:none}
+.modal-back{position:absolute;inset:0;background:rgba(14,16,28,.44)}
+.modal-card{position:relative;width:min(430px,100%);background:var(--white);border-radius:18px;padding:22px 22px 18px;box-shadow:0 26px 60px -22px rgba(12,14,30,.55);animation:modalIn .16s ease-out}
+@keyframes modalIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+.modal-card h3{margin:0;font-size:17px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+.modal-card p{margin:9px 0 0;font-size:13px;line-height:1.7;color:var(--muted);letter-spacing:-.01em}
+.modal-card p b{color:var(--ink-2)}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;flex-wrap:wrap}
+.modal-actions .btn{height:40px;padding:0 16px;font-size:13.5px;border-radius:11px}
+.btn.danger{background:#B3253F;color:#fff;box-shadow:0 6px 16px -10px rgba(179,37,63,.95)}
+.btn.danger:hover{background:#9C1F36;text-decoration:none}
+body.modal-open{overflow:hidden}
+
 /* ---------- footer / toast ---------- */
 footer{padding:34px 0 48px;text-align:center;color:var(--faint);font-size:12px;line-height:1.7}
 footer .tiny{font-size:11.5px;margin-top:2px}
@@ -485,9 +508,10 @@ footer .tiny{font-size:11.5px;margin-top:2px}
 .toast{
   position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,14px);
   display:inline-flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;
+  width:max-content;max-width:calc(100vw - 40px);
   background:#14161F;color:#fff;font-size:13px;font-weight:600;letter-spacing:-.01em;
   padding:11px 18px;border-radius:999px;box-shadow:0 12px 30px -10px rgba(0,0,0,.5);
-  opacity:0;pointer-events:none;transition:opacity .2s, transform .2s;z-index:100;max-width:calc(100vw - 40px);text-align:center;
+  opacity:0;pointer-events:none;transition:opacity .2s, transform .2s;z-index:100;text-align:center;
 }
 .toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .toast.err{background:#8F1D33}
@@ -504,7 +528,13 @@ footer .tiny{font-size:11.5px;margin-top:2px}
       <b>가사 PPT</b>
       <span>lyric-ppt</span>
     </a>
-    <div class="nav-meta"><i class="dot" aria-hidden="true"></i>서버 없이 브라우저에서만</div>
+    <div class="nav-meta">
+      <span class="nav-note"><i class="dot" aria-hidden="true"></i>서버 없이 브라우저에서만</span>
+      <button class="btn tiny reset" id="resetAllBtn" type="button" title="올린 악보와 만든 PPT를 모두 지웁니다 (저장한 API 키는 그대로)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 1 1 3.4 7"/><path d="M3 4v7h7"/></svg>
+        <span class="rb-full">악보·PPT 초기화</span><span class="rb-short">초기화</span>
+      </button>
+    </div>
   </div>
 </header>
 
@@ -880,6 +910,18 @@ footer .tiny{font-size:11.5px;margin-top:2px}
   <button type="button" class="copy" id="mergeCopy">선택 복사</button>
   <button type="button" class="go" id="mergeGo" disabled>하나로 합치기</button>
   <button type="button" class="clear" id="mergeClear">선택 해제</button>
+</div>
+
+<div class="modal" id="resetModal" hidden>
+  <div class="modal-back" data-reset-close="1"></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="resetTitle" aria-describedby="resetDesc">
+    <h3 id="resetTitle">악보와 PPT를 모두 지울까요?</h3>
+    <p id="resetDesc">올린 악보, 뽑은 가사, 만든 슬라이드와 배경 이미지가 한 번에 사라져요. 저장해 둔 <b>API 키와 모델, 디자인 설정</b>은 그대로 남아요.</p>
+    <div class="modal-actions">
+      <button class="btn ghost" id="resetCancel" type="button">취소</button>
+      <button class="btn danger" id="resetConfirm" type="button">초기화</button>
+    </div>
+  </div>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -1331,6 +1373,7 @@ function pushSheet(canvas, meta){
 /* 나누기 스위치를 켜고 끌 때, 이미 담긴 악보도 다시 나누거나 되돌린다 */
 async function resplitPages(){
   var out = [], seen = {}, changed = 0;
+  var epoch = workEpoch;
   for(var i = 0; i < pages.length; i++){
     var p = pages[i];
     if(!split2up){
@@ -1361,6 +1404,7 @@ async function resplitPages(){
       out.push(p);
     }
   }
+  if(epoch !== workEpoch) return;
   pages = out.slice(0, MAX_PAGES);
   renderThumbs();
   if(changed) toast(changed + "장을 가로 2면으로 나눴어요.", "ok");
@@ -1391,7 +1435,9 @@ async function addPdfFile(file){
   var total = pdf.numPages;
   var room = MAX_PAGES - pages.length;
   var count = Math.min(total, Math.max(0, room));
+  var epoch = workEpoch;         // 쪽을 그리는 사이에 초기화하면 남은 쪽은 넣지 않는다
   for(var p = 1; p <= count; p++){
+    if(epoch !== workEpoch) return;
     var page = await pdf.getPage(p);
     var base = page.getViewport({ scale: 1 });
     var scale = Math.min(PDF_MAX_SCALE, MAX_SIDE / Math.max(base.width, base.height));
@@ -1408,6 +1454,7 @@ async function addPdfFile(file){
     await new Promise(function(r){ setTimeout(r, 0); });
   }
   page = null;
+  if(epoch !== workEpoch) return;
   if(total > count){
     toast("한 번에 " + MAX_PAGES + "쪽까지만 담을 수 있어요. 나눠서 올려 주세요.", "err");
   }
@@ -1418,8 +1465,10 @@ async function addFiles(list){
   if(!files.length) return;
   if(busy.pdf){ toast("아직 PDF를 변환하는 중이에요."); return; }
   busy.pdf = true;
+  var epoch = workEpoch;         // 도중에 초기화하면 남은 파일은 넣지 않는다
   var okCount = 0, failed = [];
   for(var i = 0; i < files.length; i++){
+    if(epoch !== workEpoch) break;
     var f = files[i];
     if(pages.length >= MAX_PAGES){ failed.push("쪽 수 초과"); break; }
     var isPdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name || "");
@@ -1436,6 +1485,7 @@ async function addFiles(list){
   }
   busy.pdf = false;
   renderThumbs();
+  if(epoch !== workEpoch) return;
   if(failed.length) toast("일부 파일을 못 넣었어요: " + failed.slice(0, 2).join(", "), "err");
   else if(okCount) toast(okCount + "개 파일을 넣었어요.", "ok");
 }
@@ -1879,6 +1929,7 @@ async function extractLyrics(){
   var done = 0;
   var songs = [];                // [{ title, lines }] — 곡이 바뀌면 새로 추가한다
   var t0 = Date.now();
+  var epoch = workEpoch;         // 도중에 '악보·PPT 초기화'를 누르면 결과를 되살리지 않는다
 
   try{
     // '키 테스트'를 따로 안 눌러도, 추출 전에 이 키로 실제 쓸 수 있는 모델을 확인한다
@@ -1893,6 +1944,7 @@ async function extractLyrics(){
       }
       // 네트워크 등으로 목록을 못 받아도, 아래에서 기본 모델로 계속 시도한다
     }
+    if(epoch !== workEpoch) return;
     extractStatus("악보를 읽고 있어요 · " + model);
     $("#progressText").textContent = "0 / " + total + "면";
 
@@ -1904,8 +1956,10 @@ async function extractLyrics(){
       });
       $("#progressText").textContent = (start + 1) + " / " + total + "면 읽는 중";
       var out = await geminiCall(parts, 3, { onModelSwitch: function(next){
+        if(epoch !== workEpoch) return;
         extractStatus("이 모델로 악보를 못 읽어서 " + next + " 모델로 다시 시도하고 있어요…", "warn");
       }});
+      if(epoch !== workEpoch) return;
       var parsed = parseLyrics(out.text);
       // 한 면에서 읽은 결과를 곡 단위로 나눠 순서대로 붙인다 (곡은 절대 섞지 않는다)
       splitParsedSongs(parsed).forEach(function(chunk){
@@ -1930,6 +1984,7 @@ async function extractLyrics(){
       $("#progressText").textContent = done + " / " + total + "면";
     }
 
+    if(epoch !== workEpoch) return;
     if(!songs.length){
       extractStatus("가사를 찾지 못했어요. 악보가 흐리거나 손글씨면 인식이 어려워요. 더 밝게 찍은 사진으로 다시 시도해 보세요.", "err");
       toast("가사를 찾지 못했어요.", "err");
@@ -3823,6 +3878,106 @@ $("#resetBtn").addEventListener("click", function(){
   syncStyleUI();
   renderSlides();
   toast("저장된 설정을 지웠어요.");
+});
+
+/* ============================================================
+   악보·PPT 전체 초기화 — 저장해 둔 키·모델과 디자인 설정은 건드리지 않는다
+   ============================================================ */
+var workEpoch = 0;                          // 초기화할 때마다 +1 — 진행 중이던 변환 결과가 뒤늦게 되살아나지 않게
+var resetAllBtn = $("#resetAllBtn");
+var resetDialog = $("#resetModal"), resetCancelBtn = $("#resetCancel"), resetConfirmBtn = $("#resetConfirm");
+var resetUndo = null, resetUndoTimer = null, resetFocusBack = null;
+
+function hasWork(){
+  return pages.length > 0 || deck.length > 0 || !!titleInput.value.trim() || !!lyricsInput.value.trim() || !!bgImage;
+}
+function openResetDialog(){
+  if(!hasWork()){ toast("지울 악보나 슬라이드가 없어요. 이미 처음 상태예요."); return; }
+  resetFocusBack = document.activeElement;
+  resetDialog.hidden = false;
+  document.body.classList.add("modal-open");
+  setTimeout(function(){ resetCancelBtn.focus(); }, 30);   // 실수로 눌러도 바로 지워지지 않게, 안전한 쪽에 초점
+}
+function closeResetDialog(){
+  if(resetDialog.hidden) return;
+  resetDialog.hidden = true;
+  document.body.classList.remove("modal-open");
+  if(resetFocusBack && resetFocusBack.focus){
+    var back = resetFocusBack; resetFocusBack = null;
+    setTimeout(function(){ back.focus(); }, 0);
+  }
+}
+function workSnapshot(){
+  var es = $("#extractStatus");
+  return {
+    pages: pages, deck: deck, copied: copiedSlides, merge: mergeIds, bg: bgImage,
+    title: titleInput.value, lyrics: lyricsInput.value,
+    extractText: es.textContent, extractClass: es.className,
+    progressText: $("#progressText").textContent
+  };
+}
+function clearWork(){
+  workEpoch++;                              // 돌고 있던 가사 인식·PDF 변환이 이어서 화면을 채우지 않게
+  /* 1) 악보 */
+  pages = [];
+  fileInput.value = "";                     // 같은 파일을 다시 골라도 바로 올라가게
+  renderThumbs();
+  $("#progress").hidden = true;
+  $("#progressText").textContent = "";
+  var es = $("#extractStatus");
+  es.textContent = "";
+  es.className = "status-line";
+  /* 2) PPT — 가사·슬라이드·선택 상태·배경 이미지까지 */
+  clearTimeout(syncTimer);
+  lastEditSource = null;
+  deck = [];
+  copiedSlides = [];
+  mergeIds = [];
+  bgImage = null;
+  titleInput.value = "";
+  lyricsInput.value = "";
+  renderSlides();                           // 슬라이드·체크박스·떠 있는 선택 막대·파일 이름까지 0장으로
+  syncStyleUI();                            // 배경 이미지 '없음'
+}
+function restoreWork(s){
+  workEpoch++;
+  pages = s.pages; deck = s.deck; copiedSlides = s.copied; mergeIds = s.merge; bgImage = s.bg;
+  titleInput.value = s.title;
+  lyricsInput.value = s.lyrics;
+  renderThumbs();
+  syncStyleUI();
+  renderSlides();
+  var es = $("#extractStatus");
+  es.textContent = s.extractText;
+  es.className = s.extractClass;
+  $("#progressText").textContent = s.progressText;
+}
+resetAllBtn.addEventListener("click", openResetDialog);
+resetCancelBtn.addEventListener("click", closeResetDialog);
+resetDialog.addEventListener("click", function(e){
+  if(e.target && e.target.getAttribute("data-reset-close")) closeResetDialog();
+});
+document.addEventListener("keydown", function(e){
+  if(e.key === "Escape" && !resetDialog.hidden){ e.preventDefault(); closeResetDialog(); }
+});
+resetConfirmBtn.addEventListener("click", function(){
+  var snap = workSnapshot();
+  closeResetDialog();
+  clearWork();
+  resetUndo = snap;                         // 토스트가 떠 있는 동안은 되돌릴 수 있게
+  clearTimeout(resetUndoTimer);
+  resetUndoTimer = setTimeout(function(){ resetUndo = null; }, 15000);
+  toast("악보와 PPT를 초기화했어요.", "ok", {
+    label: "되돌리기",
+    fn: function(){
+      var s = resetUndo;
+      if(!s) return;
+      resetUndo = null;
+      clearTimeout(resetUndoTimer);
+      restoreWork(s);
+      toast("초기화하기 전으로 되돌렸어요.", "ok");
+    }
+  });
 });
 
 function boot(){
